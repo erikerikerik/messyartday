@@ -1,20 +1,35 @@
 // MAD Shift Board front end. Plain ES modules, no build step.
 // Routes: #/mine (home), #/board/<day>, where <day> is YYYY-MM-DD or "extras".
+//
+// Moving a card works like an air-traffic controller's flight strip:
+//   tap your card (or "Move") → it's "held"; every spot on the board lights up
+//   green (put it here), dashed orange (ask to swap), or dims with the reason.
+//   Tap a spot to drop it. Or long-press the card and drag it there.
 
 import { api } from './api.js';
-import { h, dayLabel, shiftWhen, timeRange, whenLabel, parts } from './util.js';
+import { h, dayKey, dayLabel, shiftWhen, timeRange, whenLabel } from './util.js';
+import { modal, toast, splat } from './ui.js';
 
 const $ = (sel) => document.querySelector(sel);
-const ui = { filters: { mine: false, open: false, trade: false }, compact: false };
+const ui = {
+  filters: { mine: false, open: false, trade: false },
+  compact: false,
+  placing: null, // { cardId, fromSlotId, desc, tradeId?, familyId }
+  targets: null, // result of api.dropTargets for the current day
+  lastMovedCardId: null,
+};
 let me = null;
+let board = null; // last board payload, with lookups
 
 const CLOCK_PRESETS = [
   { iso: '2027-03-15T10:00:00-07:00', label: 'Mar 15 · board open' },
   { iso: '2027-04-15T21:00:00-07:00', label: 'Apr 15, 9 pm · weekend locked' },
   { iso: '2027-04-18T11:15:00-07:00', label: 'Apr 18, 11:15 am · event day' },
 ];
+const isAdmin = () => ['admin', 'owner'].includes(me?.role);
+const dayOfShift = (sh) => (sh.type === 'extra' ? 'extras' : dayKey(sh.start));
 
-// ---------------------------------------------------------------- shell
+// ================================================================ shell
 function renderDemoBar() {
   if (!api.demo) return;
   const viewers = api.demo.viewers();
@@ -23,12 +38,18 @@ function renderDemoBar() {
     h('span', { class: 'tag' }, 'DEMO'),
     h('span', {}, 'Pretend families. Nothing here is real.'),
     h('label', {}, 'View as',
-      h('select', { 'aria-label': 'View as', onchange: (e) => { api.demo.viewAs(Number(e.target.value)); refresh(); } },
+      h('select', { 'aria-label': 'View as', onchange: (e) => { stopPlacing(); api.demo.viewAs(Number(e.target.value)); refresh(); } },
         viewers.map((v) => h('option', { value: v.id, selected: v.id === me.user.id }, v.label)))),
     h('label', {}, 'Clock',
-      h('select', { 'aria-label': 'Demo clock', onchange: (e) => { api.demo.setClock(e.target.value); refresh(); } },
+      h('select', { 'aria-label': 'Demo clock', onchange: (e) => { stopPlacing(); api.demo.setClock(e.target.value); refresh(); } },
         CLOCK_PRESETS.map((p) => h('option', { value: p.iso, selected: p.iso === clockNow }, p.label)))),
-    h('button', { type: 'button', onclick: () => { if (confirm('Reset the demo to its starting state?')) { api.demo.reset(); refresh(); } } }, '↺ Reset demo'),
+    h('button', {
+      type: 'button',
+      onclick: async () => {
+        const ok = await modal({ icon: '↺', title: 'Start the demo over?', body: [h('p', {}, 'Every move and trade made in this browser goes back to the starting board.')], actions: [{ label: 'Reset demo', value: true }, { label: 'Keep going', value: false }] });
+        if (ok) { stopPlacing(); api.demo.reset(); refresh(); toast('Demo reset to the starting board.'); }
+      },
+    }, '↺ Reset demo'),
   );
 }
 
@@ -47,11 +68,11 @@ async function renderHeader(route) {
       '🔔', unread ? h('span', { class: 'count' }, unread) : null),
     h('div', { class: 'who' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, me.family ? me.family.icon : me.role === 'owner' ? '🗝️' : '🧭'),
-      h('span', {}, me.family ? me.family.displayName : me.user.name)),
+      h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : 'COORDINATOR') : null)),
   );
 }
 
-// ---------------------------------------------------------------- strip card
+// ================================================================ strip card
 function sessionBadge(session) {
   const cls = session === 'PM' ? 'session pm' : session === 'AM/PM' ? 'session ampm' : 'session';
   return h('span', { class: cls, title: `${session} class` }, session);
@@ -59,31 +80,40 @@ function sessionBadge(session) {
 
 function stripCard(card) {
   const f = card.family;
-  const cls = ['strip', card.isMine && 'mine', card.openToTrade && 'tradeable', card.lockedReason && 'closed', (card.pendingIn || card.pendingOut) && 'pending'].filter(Boolean).join(' ');
+  const canPick = !card.lockedReason && (card.isMine || isAdmin());
+  const cls = ['strip', card.isMine && 'mine', card.openToTrade && 'tradeable', card.lockedReason && 'closed',
+    (card.pendingIn || card.pendingOut) && 'pending', canPick && 'pickable'].filter(Boolean).join(' ');
   const status = card.lockedReason ? '🔒' : card.openToTrade ? '⇄' : '🔒';
   const statusLabel = card.lockedReason ? 'Changes closed' : card.openToTrade ? 'Open to trade' : 'Not open to trade';
-  return h('article', { class: cls, dataset: { card: card.id }, 'aria-label': `${f.displayName}, ${statusLabel}` },
+  return h('article', { class: cls, dataset: { card: card.id }, tabindex: canPick ? '0' : null, 'aria-label': `${f.displayName}, ${statusLabel}${canPick ? '. Press Enter to move.' : ''}` },
     card.isMine && h('span', { class: 'you' }, 'YOU'),
     h('span', { class: 'status', title: statusLabel, 'aria-hidden': 'true' }, status),
     h('span', { class: 'fam-icon', 'aria-hidden': 'true' }, f.icon),
     h('span', { class: 'fam' }, f.displayName),
     h('span', { class: 'kid' }, `🧒 ${f.child}`, sessionBadge(f.session)),
-    h('span', { class: 'kid', style: 'font-weight:600' }, f.parents.map((p) => p.name.split(' ')[0]).join(' & ')),
+    h('span', { class: 'kid parents' }, f.parents.map((p) => p.name.split(' ')[0]).join(' & ')),
     h('span', { class: 'contact' },
-      f.parents.map((p, i) => [i ? h('br') : null, '📞 ', h('a', { href: `tel:${p.phone.replace(/[^\d+]/g, '')}` }, p.phone), h('br'), '✉️ ', h('a', { href: `mailto:${p.email}` }, p.email)])),
+      // Only the small icons are links, so tapping the card itself never starts a call.
+      f.parents.map((p, i) => [i ? h('br') : null,
+        h('a', { class: 'ic', href: `tel:${p.phone.replace(/[^\d+]/g, '')}`, 'aria-label': `Call ${p.name}` }, '📞'), ` ${p.phone}`, h('br'),
+        h('a', { class: 'ic', href: `mailto:${p.email}`, 'aria-label': `Email ${p.name}` }, '✉️'), ` ${p.email}`])),
     card.openToTrade && card.tradeNote && h('span', { class: 'note' }, `“${card.tradeNote}”`),
+    (card.pendingIn > 0) && card.isMine && h('a', { class: 'req-link', href: '#/mine' }, `⏳ ${card.pendingIn} request${card.pendingIn > 1 ? 's' : ''}`),
     card.lockedReason && h('span', { class: 'closed-tag' }, '🔒 Changes closed'),
+    h('span', { class: 'target-label', 'aria-hidden': 'true' }),
   );
 }
 
-// ---------------------------------------------------------------- board
+// ================================================================ board
 async function renderBoard(day) {
   const days = await api.days();
   if (!days.includes(day)) day = days.includes('2027-04-18') ? '2027-04-18' : days[0];
   const b = await api.board(day);
+  board = { ...b, day, cardById: new Map(b.cards.map((c) => [c.id, c])), cardBySlot: new Map(b.cards.map((c) => [c.slotId, c])),
+    slotById: new Map(b.slots.map((s) => [s.id, s])), shiftById: new Map(b.shifts.map((s) => [s.id, s])), stationById: new Map(b.stations.map((s) => [s.id, s])) };
 
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Days' }, days.map((d) => {
-    const label = d === 'extras' ? ['Extras', 'test day · at home'] : [dayLabel(`${d}T12:00:00-07:00`), d === '2027-04-18' ? 'MAD day!' : d === '2027-04-16' || d === '2027-04-17' ? 'setup' : 'cleanup'];
+    const label = d === 'extras' ? ['Extras', 'test day · at home'] : [dayLabel(`${d}T12:00:00-07:00`), d === '2027-04-18' ? 'MAD day!' : d < '2027-04-18' ? 'setup' : 'cleanup'];
     return h('a', { class: 'tab', href: `#/board/${d}`, 'aria-current': d === day ? 'page' : null }, label[0], h('small', {}, label[1]));
   }));
   const chip = (key, label) => h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ui.filters[key]), onclick: () => { ui.filters[key] = !ui.filters[key]; renderBoard(day); } }, label);
@@ -93,33 +123,30 @@ async function renderBoard(day) {
       h('button', { class: 'chip', type: 'button', 'aria-pressed': String(ui.compact), onclick: () => { ui.compact = !ui.compact; renderBoard(day); } }, '↕ Compact'),
       h('button', { class: 'chip', type: 'button', onclick: () => window.print() }, '🖨️ Print')));
 
-  const cardBySlot = new Map(b.cards.map((c) => [c.slotId, c]));
   const shiftsSorted = b.shifts.slice().sort((x, y) => new Date(x.start) - new Date(y.start) || x.code.localeCompare(y.code));
   const areas = b.areas.slice().sort((x, y) => x.sort - y.sort).map((area) => {
     const stations = b.stations.filter((s) => s.area === area.id).sort((x, y) => x.sort - y.sort);
-    if (!stations.length) return null;
     const racks = stations.map((st) => {
       const stSlots = b.slots.filter((s) => s.stationId === st.id);
-      const filled = stSlots.filter((s) => cardBySlot.has(s.id)).length;
+      const filled = stSlots.filter((s) => board.cardBySlot.has(s.id)).length;
       const body = [];
       for (const sh of shiftsSorted) {
         const ss = stSlots.filter((s) => s.shiftId === sh.id).sort((x, y) => x.position - y.position);
-        if (!ss.length) continue;
         const items = ss.map((sl) => {
-          const card = cardBySlot.get(sl.id);
+          const card = board.cardBySlot.get(sl.id);
+          const keepWhilePlacing = ui.placing; // while placing, show every spot so targets stay visible
           if (card) {
-            if (ui.filters.open) return null;
-            if (ui.filters.mine && !card.isMine) return null;
-            if (ui.filters.trade && !card.openToTrade) return null;
+            if (!keepWhilePlacing && (ui.filters.open || (ui.filters.mine && !card.isMine) || (ui.filters.trade && !card.openToTrade))) return null;
             return stripCard(card);
           }
-          if (ui.filters.mine || ui.filters.trade) return null;
-          return h('div', { class: 'open-slot', dataset: { slot: sl.id } }, h('span', {}, 'Open', sl.note ? h('small', {}, sl.note) : null));
+          if (!keepWhilePlacing && (ui.filters.mine || ui.filters.trade)) return null;
+          return h('button', { type: 'button', class: 'open-slot', dataset: { slot: sl.id }, 'aria-label': `Open spot, ${st.name}, ${timeRange(sh.start, sh.end)}` },
+            h('span', { class: 'open-word' }, 'Open'), sl.note ? h('small', {}, sl.note) : null, h('span', { class: 'target-label', 'aria-hidden': 'true' }));
         }).filter(Boolean);
         if (!items.length) continue;
         body.push(h('div', { class: 'shift-divider' }, sh.flexible ? 'Any time that week' : timeRange(sh.start, sh.end)), h('div', { class: 'slots' }, items));
       }
-      if (!body.length && Object.values(ui.filters).some(Boolean)) return null;
+      if (!body.length) return null;
       const countCls = filled === stSlots.length ? 'count full' : filled === 0 ? 'count short' : 'count';
       return h('section', { class: 'rack', 'aria-label': st.name },
         h('div', { class: 'rack-head' },
@@ -135,20 +162,300 @@ async function renderBoard(day) {
   }).filter(Boolean);
 
   const title = day === 'extras' ? 'Extras' : dayLabel(`${day}T12:00:00-07:00`);
+  const boardEl = h('div', { class: `board${ui.compact ? ' compact' : ''}${ui.placing ? ' placing' : ''}`, id: 'board' },
+    areas.length ? areas : h('p', { class: 'empty-note' }, 'Nothing matches those filters on this day.'));
+  wireBoard(boardEl);
   $('#app').replaceChildren(
     h('div', { class: 'page-title' },
       h('div', {}, h('p', { class: 'eyebrow' }, 'The board'), h('h1', {}, title)),
-      h('div', { class: 'legend' }, h('span', {}, '🟧 Yours'), h('span', {}, '⇄ Open to trade'), h('span', {}, '🔒 Not open to trade'), h('span', {}, '◻️ Open spot'))),
+      h('div', { class: 'legend' }, h('span', {}, '🟧 Yours'), h('span', {}, '⇄ Open to trade'), h('span', {}, '🔒 Not open to trade'), h('span', {}, '◻️ Open spot'),
+        !ui.placing && me.family && h('span', { class: 'hint' }, '👆 Tap one of your cards to move it'))),
     toolbar,
-    h('div', { class: `board${ui.compact ? ' compact' : ''}` }, areas.length ? areas : h('p', { class: 'empty-note' }, 'Nothing matches those filters on this day.')),
+    boardEl,
+  );
+  if (ui.placing) {
+    await showTargets(boardEl);
+    // Arriving from My shifts (or a phone): bring the first green spot into view.
+    const first = boardEl.querySelector('.target-ok, .target-trade');
+    if (first && !ui.lastMovedCardId) first.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+  } else renderPlacingBar();
+  if (ui.lastMovedCardId) {
+    const el = boardEl.querySelector(`[data-card="${ui.lastMovedCardId}"]`);
+    ui.lastMovedCardId = null;
+    if (el) { el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); setTimeout(() => splat(el), 250); }
+  }
+}
+
+// ---------------------------------------------------------------- placing mode
+async function startPlacing(card, { tradeId = null, desc } = {}) {
+  ui.placing = { cardId: card.id, fromSlotId: card.slotId, familyId: card.familyId ?? card.family?.id, tradeId, desc };
+  const boardEl = $('#board');
+  if (boardEl && location.hash.startsWith('#/board')) {
+    boardEl.classList.add('placing');
+    await showTargets(boardEl);
+  }
+}
+function stopPlacing() {
+  ui.placing = null; ui.targets = null;
+  renderPlacingBar();
+  const boardEl = $('#board');
+  if (boardEl) {
+    boardEl.classList.remove('placing');
+    for (const el of boardEl.querySelectorAll('.target-ok,.target-no,.target-trade,.target-locked,.target-admin,.held')) {
+      el.classList.remove('target-ok', 'target-no', 'target-trade', 'target-locked', 'target-admin', 'held');
+      const lab = el.querySelector('.target-label'); if (lab) lab.textContent = '';
+    }
+  }
+}
+
+/** Ask the API where the held card can go, then paint every spot on the current board. */
+async function showTargets(boardEl) {
+  const p = ui.placing;
+  try { ui.targets = await api.dropTargets(p.cardId, board.day, p.tradeId); }
+  catch (e) { toast(e.message, { bad: true }); stopPlacing(); return; }
+  let okCount = 0, tradeCount = 0;
+  for (const el of boardEl.querySelectorAll('[data-slot]')) {
+    const t = ui.targets.slots[el.dataset.slot];
+    const label = el.querySelector('.target-label');
+    el.classList.remove('target-ok', 'target-no');
+    if (t?.kind === 'empty') { el.classList.add('target-ok'); label.textContent = p.tradeId ? 'Move mine here ✓' : 'Put it here ✓'; okCount++; }
+    else if (t) { el.classList.add('target-no'); label.textContent = 'Not here'; }
+  }
+  for (const el of boardEl.querySelectorAll('[data-card]')) {
+    const id = Number(el.dataset.card);
+    const label = el.querySelector('.target-label');
+    el.classList.remove('target-trade', 'target-locked', 'target-no', 'target-admin', 'held');
+    if (id === p.cardId) { el.classList.add('held'); label.textContent = '✋ Holding this one'; continue; }
+    const t = ui.targets.cards[id];
+    if (!t) continue;
+    if (isAdmin() && !p.tradeId) { el.classList.add('target-admin'); label.textContent = '⇄ Swap or bump'; }
+    else if (t.kind === 'tradeable') { el.classList.add('target-trade'); label.textContent = '⇄ Ask to swap'; tradeCount++; }
+    else if (t.kind === 'locked') { el.classList.add('target-locked'); label.textContent = '🔒 Not open to trade'; }
+    else { el.classList.add('target-no'); label.textContent = 'Can’t swap'; }
+  }
+  renderPlacingBar(okCount, tradeCount);
+}
+
+function renderPlacingBar(okCount, tradeCount) {
+  document.body.classList.toggle('is-placing', !!ui.placing);
+  let bar = $('#placing-bar');
+  if (!ui.placing) { bar?.remove(); return; }
+  if (!bar) { bar = h('div', { id: 'placing-bar', class: 'placing-bar', role: 'region', 'aria-label': 'Moving a card' }); document.body.append(bar); }
+  const p = ui.placing;
+  const what = p.tradeId
+    ? `Pick an open spot for your card. Then the other family gets your old spot.`
+    : `Tap a green spot to move it${tradeCount ? ', or a dashed card to ask for a swap' : ''}.`;
+  bar.replaceChildren(
+    h('span', { class: 'held-chip', 'aria-hidden': 'true' }, '✋'),
+    h('div', { class: 'placing-text' },
+      h('b', {}, `Moving: ${p.desc || 'your card'}`),
+      h('span', {}, okCount === 0 && !tradeCount ? 'No open spots work on this day. Try another day tab.' : `${what} ${okCount} open spot${okCount === 1 ? '' : 's'} fit today.`)),
+    h('button', { class: 'btn light small', type: 'button', onclick: () => { stopPlacing(); toast('Nothing moved.'); } }, '✕ Cancel'),
   );
 }
 
-// ---------------------------------------------------------------- my shifts
+/** The heart of it: something was dropped on (or tapped while holding a card). */
+async function dropOn(el) {
+  const p = ui.placing;
+  if (!p || !ui.targets) return;
+  if (el.dataset.slot) {
+    const slotId = Number(el.dataset.slot);
+    const t = ui.targets.slots[slotId];
+    if (!t) return;
+    if (t.kind !== 'empty' && !isAdmin()) { shake(el); toast(t.message, { bad: true, ms: 7000 }); return; }
+    if (isAdmin() && !p.tradeId && !(await adminConfirm(p.cardId, slotId))) return;
+    if (!p.tradeId && !(await confirmDropsRequests(p.cardId))) return;
+    try {
+      const r = p.tradeId ? await api.relocate(p.tradeId, slotId) : isAdmin() ? await api.adminMove(p.cardId, slotId) : await api.move(p.cardId, slotId);
+      const undo = !p.tradeId && r.undo?.slotId != null ? r.undo : null;
+      ui.lastMovedCardId = p.cardId;
+      stopPlacing();
+      toast(r.message, { action: undo ? { label: '↩ Undo', run: () => act(() => (isAdmin() ? api.adminMove(undo.cardId, undo.slotId) : api.move(undo.cardId, undo.slotId)), 'Undone. Your card is back.') } : null, ms: 10000 });
+    } catch (e) { stopPlacing(); toast(e.message, { bad: true }); }
+    refresh();
+    return;
+  }
+  const cardId = Number(el.dataset.card);
+  if (cardId === p.cardId) { stopPlacing(); toast('Put it back. Nothing moved.'); return; }
+  const t = ui.targets.cards[cardId];
+  if (!t) return;
+  const target = board.cardById.get(cardId);
+  if (isAdmin() && !p.tradeId) return adminFilledDrop(p, target);
+  if (t.kind === 'locked') {
+    await modal({ icon: '🔒', title: 'Not open to trade', body: [h('p', {}, t.message)], actions: [{ label: 'OK', value: true }] });
+    return;
+  }
+  if (t.kind !== 'tradeable') { shake(el); toast(t.message, { bad: true, ms: 7000 }); return; }
+  const sl = board.slotById.get(target.slotId);
+  const get = `${shiftWhen(board.shiftById.get(sl.shiftId))}, ${board.stationById.get(sl.stationId).name}`;
+  const res = await modal({
+    icon: target.family.icon,
+    title: `The ${target.family.displayName} is open to trading this spot`,
+    body: [
+      h('div', { class: 'swap' },
+        h('div', { class: 'side' }, h('b', {}, 'You’d give'), p.desc),
+        h('span', { class: 'arrow', 'aria-hidden': 'true' }, '⇄'),
+        h('div', { class: 'side get' }, h('b', {}, 'You’d get'), get)),
+      target.tradeNote && h('p', { class: 'msg' }, `Their note: “${target.tradeNote}”`),
+      h('p', {}, 'They have to accept. Until then, both cards stay where they are.'),
+    ],
+    field: { label: 'Add a note (optional)', placeholder: 'e.g. Our kiddo’s nap moved, mornings are rough.', max: 300 },
+    actions: [{ label: '⇄ Send trade request', value: true, kind: 'green' }, { label: 'Cancel', value: false }],
+  });
+  if (!res || !res.value) return;
+  try {
+    await api.propose(p.cardId, cardId, res.text);
+    stopPlacing();
+    toast(`Request sent to the ${target.family.displayName}. We’ll let you know when they answer.`);
+    refresh();
+  } catch (e) { toast(e.message, { bad: true }); }
+}
+
+/** Moving a card closes trade requests waiting on it (spec: superseded). Say so first. */
+async function confirmDropsRequests(cardId) {
+  const waiting = (await api.trades('in')).filter((t) => t.toCardId === cardId);
+  if (!waiting.length) return true;
+  const who = waiting.map((t) => `the ${t.fromFamily}`).join(' and ');
+  return modal({ icon: '⏳', title: 'Someone asked to trade for this card', body: [h('p', {}, `Moving it will close the request from ${who}. They’ll be told.`)],
+    actions: [{ label: 'Move it anyway', value: true }, { label: 'Keep it here', value: false }] });
+}
+
+async function adminConfirm(cardId, slotId) {
+  const warning = await api.adminWarning(cardId, slotId);
+  if (!warning) return true;
+  return modal({ icon: '⚠️', title: 'A parent couldn’t do this', body: [h('p', {}, warning), h('p', {}, 'You’re the coordinator, so you can do it anyway.')],
+    actions: [{ label: 'Do it anyway', value: true }, { label: 'Cancel', value: false }] });
+}
+async function adminFilledDrop(p, target) {
+  if (!(await adminConfirm(p.cardId, target.slotId))) return;
+  const choice = await modal({ icon: '🧭', title: `This spot belongs to the ${target.family.displayName}`, body: [h('p', {}, 'Swap the two cards, or send theirs back to their tray? They’ll be told either way.')],
+    actions: [{ label: '⇄ Swap', value: 'swap', kind: 'green' }, { label: 'Send theirs to their tray', value: 'bump' }, { label: 'Cancel', value: null }] });
+  if (!choice) return;
+  try { const r = await api.adminMove(p.cardId, target.slotId, choice); ui.lastMovedCardId = p.cardId; stopPlacing(); toast(r.message); }
+  catch (e) { toast(e.message, { bad: true }); }
+  refresh();
+}
+
+function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+
+// ---------------------------------------------------------------- board input: tap, keyboard, long-press drag
+function cardDesc(card) {
+  const sl = board.slotById.get(card.slotId);
+  return `${shiftWhen(board.shiftById.get(sl.shiftId))}, ${board.stationById.get(sl.stationId).name}`;
+}
+function pickFromBoard(el) {
+  const card = board.cardById.get(Number(el.dataset.card));
+  if (!card || card.lockedReason || !(card.isMine || isAdmin())) return false;
+  startPlacing(card, { desc: `${isAdmin() && !card.isMine ? `${card.family.displayName}: ` : ''}${cardDesc(card)}` });
+  return true;
+}
+
+function wireBoard(boardEl) {
+  boardEl.addEventListener('click', (e) => {
+    if (drag.justDropped) { drag.justDropped = false; return; }
+    if (e.target.closest('a')) return; // phone/email links
+    const el = e.target.closest('[data-slot],[data-card]');
+    if (!el) return;
+    if (ui.placing) { dropOn(el); return; }
+    if (el.dataset.card) {
+      if (!pickFromBoard(el)) {
+        const c = board.cardById.get(Number(el.dataset.card));
+        if (c?.lockedReason && c.isMine) toast('This shift starts soon, so changes now go through the coordinator.', { bad: true });
+      }
+    } else if (me.family) {
+      toast('First tap one of your own cards, then tap a spot for it.');
+    }
+  });
+  boardEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = e.target.closest('[data-card]');
+    if (!el || e.target.closest('a')) return;
+    e.preventDefault();
+    if (ui.placing) dropOn(el); else pickFromBoard(el);
+  });
+  boardEl.addEventListener('pointerdown', onPointerDown);
+}
+
+const drag = { pending: null, active: false, ghost: null, hover: null, justDropped: false, timer: 0, x: 0, y: 0, el: null, scroller: 0 };
+
+function onPointerDown(e) {
+  if (e.button > 0 || e.target.closest('a')) return;
+  const el = e.target.closest('.strip.pickable');
+  if (!el) return;
+  drag.el = el; drag.x = e.clientX; drag.y = e.clientY; drag.pointerId = e.pointerId;
+  // Touch: hold still for 250 ms to pick up (so a swipe still scrolls the board). Mouse: start on movement.
+  if (e.pointerType === 'touch') drag.timer = setTimeout(() => beginDrag(e), 250);
+  window.addEventListener('pointermove', onPointerMove, { passive: false });
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', cancelDrag);
+}
+function onPointerMove(e) {
+  if (!drag.active) {
+    const moved = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
+    if (e.pointerType === 'touch') { if (moved > 10) cancelDrag(); return; }
+    if (moved > 6) beginDrag(e); else return;
+  }
+  e.preventDefault();
+  drag.ghost.style.transform = `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) rotate(-3deg) scale(1.04)`;
+  const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot],[data-card]');
+  if (under !== drag.hover) { drag.hover?.classList.remove('hover'); drag.hover = under; under?.classList.add('hover'); }
+  // Edge auto-scroll so a card can travel across the whole wide board.
+  const bEl = $('#board'), r = bEl.getBoundingClientRect();
+  cancelAnimationFrame(drag.scroller);
+  const edge = 70, dx = e.clientX < r.left + edge ? -14 : e.clientX > r.right - edge ? 14 : 0;
+  const dy = e.clientY < 90 ? -14 : e.clientY > innerHeight - 90 ? 14 : 0;
+  if (dx || dy) { const step = () => { bEl.scrollLeft += dx; scrollBy(0, dy); drag.scroller = requestAnimationFrame(step); }; drag.scroller = requestAnimationFrame(step); }
+}
+async function beginDrag(e) {
+  clearTimeout(drag.timer);
+  if (!drag.el) return;
+  drag.active = true;
+  const r = drag.el.getBoundingClientRect();
+  drag.offX = drag.x - r.left; drag.offY = drag.y - r.top;
+  drag.ghost = drag.el.cloneNode(true);
+  drag.ghost.classList.add('ghost'); drag.ghost.removeAttribute('data-card');
+  drag.ghost.style.width = `${r.width}px`;
+  drag.ghost.style.transform = `translate(${r.left}px, ${r.top}px) rotate(-3deg) scale(1.04)`;
+  document.body.append(drag.ghost);
+  document.body.classList.add('dragging');
+  navigator.vibrate?.(15);
+  if (!ui.placing || ui.placing.cardId !== Number(drag.el.dataset.card)) pickFromBoard(drag.el);
+}
+function onPointerUp(e) {
+  clearTimeout(drag.timer);
+  if (drag.active) {
+    const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot],[data-card]');
+    endDrag();
+    drag.justDropped = true; setTimeout(() => { drag.justDropped = false; }, 50);
+    if (under && ui.placing) dropOn(under);
+    // Dropped on nothing: keep holding, so tapping a spot still works.
+  } else endDrag();
+}
+function cancelDrag() { clearTimeout(drag.timer); endDrag(); }
+function endDrag() {
+  cancelAnimationFrame(drag.scroller);
+  drag.ghost?.remove(); drag.hover?.classList.remove('hover');
+  Object.assign(drag, { active: false, ghost: null, hover: null, el: null });
+  document.body.classList.remove('dragging');
+  window.removeEventListener('pointermove', onPointerMove);
+  window.removeEventListener('pointerup', onPointerUp);
+  window.removeEventListener('pointercancel', cancelDrag);
+}
+// iOS: once a drag has started, stop the page from scrolling under the finger.
+document.addEventListener('touchmove', (e) => { if (drag.active) e.preventDefault(); }, { passive: false });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.placing && !document.querySelector('dialog[open]')) { stopPlacing(); toast('Nothing moved.'); } });
+
+// ================================================================ my shifts
 async function renderMine() {
   if (!me.family) { location.hash = '#/board/2027-04-18'; return; }
   const [cards, incoming, outgoing] = await Promise.all([api.myCards(), api.trades('in'), api.trades('out')]);
   const placed = cards.filter((c) => c.slotId != null).length;
+  const descOf = (c) => (c.shift ? `${shiftWhen(c.shift)}, ${c.station.name}` : 'a card from your tray');
+  const goPlace = (c, tradeId = null) => {
+    const day = c.shift ? dayOfShift(c.shift) : '2027-04-18';
+    ui.placing = { cardId: c.id, fromSlotId: c.slotId, familyId: c.familyId, tradeId, desc: descOf(c) };
+    location.hash = `#/board/${day}`;
+  };
 
   const myCard = (c) => h('article', { class: `my-card${c.slotId ? '' : ' tray'}` },
     h('span', { class: 'big-icon', 'aria-hidden': 'true' }, c.station ? c.station.icon : '🃏'),
@@ -158,42 +465,52 @@ async function renderMine() {
     c.lockedReason
       ? h('p', { class: 'closed-msg' }, '🔒 This shift starts soon, so changes now go through the coordinator. Find a sub and let the Site Coordinator know.')
       : h('div', { class: 'actions' },
-        h('button', { class: 'btn small', type: 'button', disabled: true, title: 'Coming in the next build' }, '✋ Move'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => goPlace(c) }, c.slotId ? '✋ Move' : '✋ Place it'),
         c.slotId && h('button', {
           class: `btn small ${c.openToTrade ? 'green' : 'light'}`, type: 'button', 'aria-pressed': String(c.openToTrade),
           onclick: async () => {
-            const note = c.openToTrade ? '' : prompt('Add a note for other families (optional), e.g. “Can only do mornings”:', '') ?? null;
-            if (note === null) return;
-            await api.setOpen(c.id, !c.openToTrade, note);
-            toast(c.openToTrade ? 'Closed to trades.' : 'Open to trade. Other families can now ask to swap.');
+            if (c.openToTrade) { await api.setOpen(c.id, false); toast('Closed to trades. Nobody can ask for this card now.'); refresh(); return; }
+            const res = await modal({ icon: '⇄', title: 'Open this card to trades?', body: [h('p', {}, `${descOf(c)}. Other families can then ask to swap with you. Nothing changes unless you accept.`)],
+              field: { label: 'A note for other families (optional)', placeholder: 'e.g. Can only do mornings' }, actions: [{ label: '⇄ Open to trade', value: true, kind: 'green' }, { label: 'Cancel', value: false }] });
+            if (!res?.value) return;
+            await api.setOpen(c.id, true, res.text);
+            toast('Open to trade. Other families can now ask to swap.');
             refresh();
           },
         }, c.openToTrade ? '⇄ Open to trade: ON' : '⇄ Open to trade: off'),
         c.openToTrade && c.tradeNote && h('span', { class: 'empty-note' }, `“${c.tradeNote}”`)));
 
   const request = (t, dir) => h('article', { class: 'request' },
-    h('p', { class: 'who-line' }, h('span', { 'aria-hidden': 'true', style: 'font-size:28px' }, dir === 'in' ? t.fromIcon : t.toIcon),
+    h('p', { class: 'who-line' }, h('span', { 'aria-hidden': 'true', class: 'req-icon' }, dir === 'in' ? t.fromIcon : t.toIcon),
       dir === 'in' ? `The ${t.fromFamily} wants to swap` : `Waiting on the ${t.toFamily}`),
     h('div', { class: 'swap' },
-      h('div', { class: 'side' }, h('b', {}, dir === 'in' ? 'You’d give' : 'You’d give'), dir === 'in' ? t.toWhat : t.fromWhat),
+      h('div', { class: 'side' }, h('b', {}, 'You’d give'), dir === 'in' ? t.toWhat : t.fromWhat),
       h('span', { class: 'arrow', 'aria-hidden': 'true' }, '⇄'),
-      h('div', { class: 'side' }, h('b', {}, 'You’d get'), dir === 'in' ? t.fromWhat : t.toWhat)),
+      h('div', { class: 'side get' }, h('b', {}, 'You’d get'), dir === 'in' ? t.fromWhat : t.toWhat)),
     t.message && h('p', { class: 'msg' }, `“${t.message}”`),
     h('p', { class: 'expires' }, `Expires ${whenLabel(t.expiresAt)}`),
     dir === 'in'
-      ? h('div', { class: 'actions', style: 'display:flex;gap:10px;flex-wrap:wrap' },
-        h('button', { class: 'btn green', type: 'button', onclick: () => act(() => api.accept(t.id)) }, '✓ Accept'),
-        h('button', { class: 'btn light', type: 'button', disabled: true, title: 'Coming in the next build' }, '↪ Move mine to an open spot…'),
-        h('button', { class: 'btn ghost', type: 'button', onclick: () => act(() => api.decline(t.id), 'Declined. They’ll be told.') }, '✕ No thanks'))
+      ? h('div', { class: 'req-actions' },
+        h('button', { class: 'btn green', type: 'button', onclick: () => act(async () => { const r = await api.accept(t.id); ui.celebrate = true; return r; }) }, '✓ Accept'),
+        h('button', { class: 'btn light', type: 'button', onclick: () => {
+          const c = cards.find((x) => x.id === t.toCardId);
+          goPlace(c, t.id);
+        } }, '↪ Move mine to an open spot…'),
+        h('button', { class: 'btn ghost', type: 'button', onclick: async () => {
+          const res = await modal({ icon: '✕', title: `Say no thanks to the ${t.fromFamily}?`, body: [h('p', {}, 'Nothing changes. They’ll be told.')],
+            field: { label: 'A short reply (optional)', placeholder: 'e.g. Sorry, we need this time.' }, actions: [{ label: 'Decline', value: true }, { label: 'Keep it waiting', value: false }] });
+          if (res?.value) act(() => api.decline(t.id, res.text), 'Declined. They’ll be told.');
+        } }, '✕ No thanks'))
       : h('button', { class: 'btn light small', type: 'button', onclick: () => act(() => api.cancel(t.id), 'Request cancelled.') }, 'Cancel request'));
 
   const notes = await api.notifications();
   const unread = notes.filter((n) => !n.readAt);
   if (unread.length) api.markRead(unread.map((n) => n.id));
 
-  $('#app').replaceChildren(
+  const app = $('#app');
+  app.replaceChildren(
     h('div', { class: 'page-title' }, h('div', {},
-      h('p', { class: 'eyebrow' }, `Messy Art Day ${parts(me.now).year === '2027' ? '2027' : ''} · Sun 4/18`),
+      h('p', { class: 'eyebrow' }, 'Messy Art Day 2027 · Sun 4/18'),
       h('h1', { class: 'big-hello' }, 'Hi, ', h('span', { class: 'messy' }, me.family.displayName.replace(' family', '')), ' family!'))),
     h('div', { class: 'grid2' },
       h('section', { class: 'panel' },
@@ -202,27 +519,23 @@ async function renderMine() {
         h('p', { class: 'eyebrow', style: 'margin-bottom:12px' }, `${placed} of ${me.family.shiftsOwed} placed`),
         cards.map(myCard),
         h('a', { class: 'btn', href: '#/board/2027-04-18' }, '🗂️ Open the board')),
-      h('div', { style: 'display:grid;gap:22px' },
+      h('div', { class: 'side-col' },
         h('section', { class: 'panel pink' }, h('h2', {}, 'Waiting for you'),
           incoming.length ? incoming.map((t) => request(t, 'in')) : h('p', { class: 'empty-note' }, 'No trade requests right now. 🎨')),
         outgoing.length ? h('section', { class: 'panel blue' }, h('h2', {}, 'Requests you sent'), outgoing.map((t) => request(t, 'out'))) : null,
-        notes.length ? h('section', { class: 'panel green' }, h('h2', {}, '🔔 Recent'), h('ul', {}, notes.slice(0, 6).map((n) => h('li', { style: n.readAt ? '' : 'font-weight:800' }, n.body)))) : null)),
+        notes.length ? h('section', { class: 'panel green' }, h('h2', {}, '🔔 Recent'), h('ul', { class: 'notes' }, notes.slice(0, 6).map((n) => h('li', { class: n.readAt ? '' : 'unread' }, n.body)))) : null)),
   );
+  if (ui.celebrate) { ui.celebrate = false; splat(app.querySelector('.my-card'), 'var(--green)'); }
 }
 
-// ---------------------------------------------------------------- toasts, actions
-function toast(text, bad = false) {
-  const t = h('div', { class: `toast${bad ? ' bad' : ''}`, role: 'status' }, h('span', {}, text));
-  $('#toasts').append(t);
-  setTimeout(() => t.remove(), 6000);
-}
+// ================================================================ actions
 async function act(fn, okText) {
   try { const r = await fn(); toast(okText || r?.message || 'Done.'); }
-  catch (e) { toast(e.message || 'Something went wrong.', true); }
+  catch (e) { toast(e.message || 'Something went wrong.', { bad: true }); }
   refresh();
 }
 
-// ---------------------------------------------------------------- router
+// ================================================================ router
 function parseRoute() {
   const [, name = 'mine', day] = location.hash.split('/');
   return { name, day };
@@ -230,11 +543,12 @@ function parseRoute() {
 async function refresh() {
   me = await api.me();
   const route = parseRoute();
+  if (route.name !== 'board' && ui.placing) stopPlacing();
   renderDemoBar();
   await renderHeader(route);
   if (route.name === 'board') await renderBoard(route.day);
   else await renderMine();
 }
 window.addEventListener('hashchange', refresh);
-api.onChange(() => { /* another tab changed the demo */ });
+api.onChange(() => { if (!ui.placing && !drag.active && !document.querySelector('dialog[open]')) refresh(); });
 refresh();

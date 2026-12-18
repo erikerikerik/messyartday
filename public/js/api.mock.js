@@ -22,9 +22,8 @@ function load() {
 function commit(changed = true) {
   if (changed) state.v++;
   localStorage.setItem(KEY, JSON.stringify(state));
-  for (const fn of listeners) fn(state.v);
 }
-// Another tab changed the demo: pick it up (stands in for polling).
+// Another tab changed the demo: tell the page (stands in for the real app's polling).
 window.addEventListener('storage', (e) => {
   if (e.key === KEY && e.newValue) { state = JSON.parse(e.newValue); for (const fn of listeners) fn(state.v); }
 });
@@ -143,6 +142,32 @@ export const api = {
     ownCard(cardId);
     return checkDrop(state, cardId, slotId, ruleOpts());
   },
+  /**
+   * Where can this card go on this day? One call that scores every slot, so the
+   * board can light up valid spots while a card is held. In relocate mode
+   * (answering trade tradeId with "move mine instead") only empty slots count,
+   * checked together with the proposer's card filling the freed spot.
+   * Real app: GET /api/cards/{id}/targets?day=...&trade=... (to add to 05-api.md).
+   */
+  async dropTargets(cardId, day, tradeId = null) {
+    ownCard(cardId);
+    const b = await this.board(day);
+    const out = { slots: {}, cards: {} };
+    const t = tradeId ? state.trades.find((x) => x.id === tradeId) : null;
+    for (const sl of b.slots) {
+      const occ = state.cards.find((c) => c.slotId === sl.id);
+      if (t) {
+        if (occ) continue;
+        const r = checkMoves(state, [{ cardId: t.toCardId, toSlotId: sl.id }, { cardId: t.fromCardId, toSlotId: t.toSlotId }], ruleOpts({ asAdmin: false, exemptTradeId: t.id }));
+        out.slots[sl.id] = r.ok ? { kind: 'empty' } : { kind: 'blocked', message: r.message };
+      } else if (occ) {
+        if (occ.id !== cardId) out.cards[occ.id] = checkDrop(state, cardId, sl.id, ruleOpts());
+      } else {
+        out.slots[sl.id] = checkDrop(state, cardId, sl.id, ruleOpts());
+      }
+    }
+    return out;
+  },
   async move(cardId, slotId) {
     const card = ownCard(cardId);
     const r = placementCheck(state, cardId, slotId, ruleOpts());
@@ -154,6 +179,36 @@ export const api = {
     if (card.familyId !== viewer().familyId) notify(card.familyId, 'admin_moved', `The coordinator moved your card to ${describeCard(card)}.`);
     commit();
     return { v: state.v, message: `Moved to ${describeCard(card)}`, undo: { cardId, slotId: from } };
+  },
+  /** For the admin: what parent rules would this move break? Shown as a warning with "Do it anyway". */
+  async adminWarning(cardId, slotId) {
+    const card = state.cards.find((c) => c.id === cardId);
+    const other = state.cards.find((c) => c.slotId === slotId);
+    const opts = { now: now(), asAdmin: false, actorFamilyId: card.familyId };
+    const r = other ? swapCheck(state, cardId, other.id, opts) : placementCheck(state, cardId, slotId, opts);
+    return r.ok ? null : r.message;
+  },
+  /** Admin drop on a filled slot: swap the two cards, or send the other card to its tray. Rules are warnings for the admin. */
+  async adminMove(cardId, slotId, onConflict = 'swap') {
+    if (!isAdmin()) throw new ApiError('FORBIDDEN', 'Only the coordinator can do that.', 403);
+    const card = state.cards.find((c) => c.id === cardId);
+    const other = state.cards.find((c) => c.slotId === slotId);
+    const from = card.slotId;
+    if (other && onConflict === 'swap') {
+      card.slotId = null; other.slotId = from; card.slotId = slotId;
+      notify(other.familyId, 'admin_moved', `The coordinator moved your card to ${describeCard(other)}.`);
+    } else if (other) {
+      other.slotId = null; card.slotId = slotId;
+      notify(other.familyId, 'admin_moved', 'The coordinator moved one of your shifts. Please pick a new spot from your tray.');
+    } else {
+      card.slotId = slotId;
+    }
+    for (const x of [card, other].filter(Boolean)) { x.version++; x.source = 'admin'; }
+    if (card.familyId !== viewer().familyId) notify(card.familyId, 'admin_moved', `The coordinator moved your card to ${describeCard(card)}.`);
+    supersede([card.id, other?.id].filter(Boolean));
+    audit('admin_move', { cardId, fromSlotId: from, toSlotId: slotId, details: { onConflict: other ? onConflict : null, otherCardId: other?.id } });
+    commit();
+    return { v: state.v, message: other ? (onConflict === 'swap' ? 'Swapped.' : `Moved. The ${famName(other.familyId)}’s card went back to their tray.`) : `Moved to ${describeCard(card)}`, undo: other ? null : { cardId, slotId: from } };
   },
   async setOpen(cardId, open, note = '') {
     const card = ownCard(cardId);

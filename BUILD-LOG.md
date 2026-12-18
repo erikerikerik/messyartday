@@ -44,12 +44,14 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- 2026-12-18 11:50 PT · Claude (cloud): T1.5b/T1.6/T1.7: placing mode, drag, drop outcomes, trade prompt, relocate, undo, `<dialog>`s.
+_(nothing)_
 
 ## Next (pick up here)
-1. **T1.5b + T1.6 placing mode:** tap a card → Move → valid open slots light green, invalid dim with the reason (use `api.checkDrop`); drop on a locked card → locked `<dialog>`; on an open-to-trade card → trade prompt `<dialog>` (wording in `01`) → `api.propose`. Undo toast for 10 s. Wire the disabled **Move** and **Move mine to an open spot…** buttons in `app.js`.
-2. Replace `prompt()`/`confirm()` with real `<dialog>` elements (spec `06`).
-3. Flag for Aiya: the 2027 layout has 31 cleanup slots but the demo's 60 families include 36 owing 2+, so 5 can't get a cleanup. Real numbers may differ; the draft reports it.
+1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
+2. **T1.9 timeline scrubber** (`06` §6): All day → snapshot ("2 of 2" per station, red when short), Now marker on Apr 18, Follow now.
+3. **T1.15 printables** with Signature + Time-in columns (Erik's hand-sign requirement).
+4. Flag for Aiya (unchanged): 31 cleanup slots vs. 36 families owing 2+ in the demo.
+5. Add `GET /api/cards/{id}/targets?day=&trade=` to `05-api.md` (the mock's `dropTargets`), and `adminWarning` → part of `check-drop` for the admin.
 
 ## Todo: Target 1, the demo at mad.silicalayer.ai
 Order matters. Each line is one shippable chunk.
@@ -57,9 +59,9 @@ Order matters. Each line is one shippable chunk.
 - [x] T1.2 Visual system: palette, type, card states, station icons, the "messy art" look (`06` card anatomy)
 - [x] T1.3 Seed: the 2027 layout (`11`), 60 pretend animal families, draft-placed cards, ~10 open-to-trade, 1 pending request
 - [x] T1.4 Rules in JS: placement check P1–P7, swap check, trade state machine (`02`)
-- [~] T1.5 Board day view (read-only done; tap-to-move next), All day mode, area/station columns, tap-to-move (`06` §3)
-- [ ] T1.6 Drop outcomes: move + undo toast, locked modal, trade prompt (`06` §4)
-- [ ] T1.7 My shifts + trade inbox: accept, move mine instead, decline, cancel (`06` §2, §5)
+- [x] T1.5 Board day view, All day mode, area/station columns, tap-to-move (`06` §3)
+- [x] T1.6 Drop outcomes: move + undo toast, locked modal, trade prompt (`06` §4)
+- [x] T1.7 My shifts + trade inbox: accept, move mine instead, decline, cancel (`06` §2, §5)
 - [ ] T1.8 "View as" switcher, demo clock presets, Reset demo, demo banner (`12`)
 - [ ] T1.9 Timeline scrubber: snapshot, staffed-of-needed, Now marker, Follow now (`06` §6)
 - [ ] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list)
@@ -74,6 +76,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-18 12:45 PT · Claude (cloud): **T1.5–T1.7 done: moves and trades.** Tap your card (or **Move** on My shifts) → it's held: green spots say "Put it here", dashed orange cards say "Ask to swap", others dim with the reason; a yellow bar at the bottom says what you're holding, with Cancel. Long-press (touch) or drag (mouse) works too, with edge auto-scroll. Drop outcomes per `06` §4: move + 10 s Undo, blocked → shake + reason, locked → dialog, open card → trade prompt with note → request. Incoming requests: Accept, **Move mine to an open spot…** (relocate mode shows only spots that work for both families), No thanks with an optional reply; outgoing: Cancel. Warning before a move closes trade requests on that card. Admin (Coordinator or root): pick any card, rule breaks shown as "Do it anyway", filled spot → Swap or Send theirs to tray. All prompts are `<dialog>`s (`js/ui.js`), paint-splat on success. Contact on cards: only the 📞/✉️ icons are links, so tapping a card never dials. Browser tests in `tests/e2e/` all pass with no page errors; `npm test` passes.
 - 2026-12-18 11:40 PT · Claude (cloud): **T1.1–T1.4 done, T1.5 half done.** `public/` app (no build step): `index.html` (CSP, noindex), `css/mad.css` (MAD look: ink outlines, hard shadows, area colors, strip cards with icon, child, AM/PM badge, parents, phone, email), `js/layout-2027.js` (layout as data, reusable yearly), `js/rules.js` (P1–P7, swap check, check-drop), `js/draft.js` (snake draft + station placement), `js/seed-demo.js` (60 animal families, Tie-Dye pre-placed, ~10 open to trade, 1 pending request for Otter), `js/api.mock.js` (localStorage backend: move, open, propose/accept/relocate/decline/cancel, expiry, supersede, notifications, demo controls), `js/app.js` (My shifts page, board day view with filters/compact/print, view-as, demo clock, reset). `tests/draft.test.js` via `npm test`: draft properties over 100 seeds pass, 75% Prefer (prototype 73%). `wrangler.jsonc` for Worker `mad-demo` (not deployed). Run locally: `cd public && python3 -m http.server`.
 - 2026-12-18 10:30 PT · Claude (cloud): logged the AM/PM session decision.
 - 2026-12-18 10:25 PT · Claude (cloud): logged the 6-digit PIN decision.

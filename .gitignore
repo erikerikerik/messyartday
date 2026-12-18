@@ -3,3 +3,4 @@ node_modules/
 .wrangler/
 config/config.php
 *.local.*
+tests/e2e/out/
