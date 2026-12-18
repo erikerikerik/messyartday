@@ -1,0 +1,282 @@
+// Mock backend for the demo at mad.silicalayer.ai: the whole "server" lives in
+// localStorage and enforces the same rules as docs/blueprint/02. Method names
+// mirror docs/blueprint/05-api.md so api.http.js can drop in later.
+
+import { buildDemoState, OWNER_EMAIL } from './seed-demo.js';
+import { checkDrop, checkMoves, indexState, inLockWindow, placementCheck, swapCheck } from './rules.js';
+import { dayKey, shiftWhen } from './util.js';
+
+const KEY = 'mad-demo-v1';
+let state = load();
+const listeners = new Set();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw);
+  } catch { /* fall through to a fresh seed */ }
+  const s = buildDemoState();
+  localStorage.setItem(KEY, JSON.stringify(s));
+  return s;
+}
+function commit(changed = true) {
+  if (changed) state.v++;
+  localStorage.setItem(KEY, JSON.stringify(state));
+  for (const fn of listeners) fn(state.v);
+}
+// Another tab changed the demo: pick it up (stands in for polling).
+window.addEventListener('storage', (e) => {
+  if (e.key === KEY && e.newValue) { state = JSON.parse(e.newValue); for (const fn of listeners) fn(state.v); }
+});
+
+class ApiError extends Error {
+  constructor(code, message, status = 409) { super(message); this.code = code; this.status = status; }
+}
+const clone = (x) => structuredClone(x);
+const now = () => state.demo.now;
+const viewer = () => state.users.find((u) => u.id === state.demo.viewerUserId);
+const isAdmin = () => ['admin', 'owner'].includes(viewer()?.role);
+const famName = (id) => state.families.find((f) => f.id === id)?.displayName;
+const nid = () => state.nextId++;
+
+function audit(action, details) {
+  state.audit.unshift({ id: nid(), at: new Date(now()).toISOString(), userId: viewer()?.id ?? null, action, ...details });
+}
+function notify(familyId, kind, body, link = '#/mine') {
+  if (familyId == null) return;
+  state.notifications.unshift({ id: nid(), familyId, kind, body, link, readAt: null, createdAt: new Date(now()).toISOString() });
+}
+function describeCard(card) {
+  const ix = indexState(state);
+  if (card.slotId == null) return 'in your tray';
+  const sl = ix.slot.get(card.slotId);
+  return `${shiftWhen(ix.shift.get(sl.shiftId))}, ${ix.station.get(sl.stationId).name}`;
+}
+/** Any card that moves closes every pending request touching it (state machine: SUPERSEDED). */
+function supersede(cardIds, exceptTradeId) {
+  for (const t of state.trades) {
+    if (t.status !== 'pending' || t.id === exceptTradeId) continue;
+    if (cardIds.includes(t.fromCardId) || cardIds.includes(t.toCardId)) {
+      t.status = 'superseded'; t.closedAt = new Date(now()).toISOString();
+      notify(t.fromFamilyId, 'trade_result', `Your trade request with the ${famName(t.toFamilyId)} closed because a card moved.`);
+      notify(t.toFamilyId, 'trade_result', `The ${famName(t.fromFamilyId)}’s trade request closed because a card moved.`);
+    }
+  }
+}
+function expireTrades() {
+  const ix = indexState(state);
+  let changed = false;
+  for (const t of state.trades) {
+    if (t.status !== 'pending') continue;
+    const shifts = [t.fromSlotId, t.toSlotId].map((id) => ix.shift.get(ix.slot.get(id).shiftId));
+    if (new Date(now()) >= new Date(t.expiresAt) || shifts.some((sh) => inLockWindow(sh, now(), state.settings))) {
+      t.status = 'expired'; t.closedAt = new Date(now()).toISOString(); changed = true;
+      notify(t.fromFamilyId, 'trade_result', `Your trade request to the ${famName(t.toFamilyId)} expired.`);
+    }
+  }
+  if (changed) commit();
+}
+function ruleOpts(extra = {}) {
+  return { now: now(), asAdmin: isAdmin() && extra.asAdmin !== false, actorFamilyId: viewer()?.familyId ?? null, ...extra };
+}
+function ownCard(cardId) {
+  const card = state.cards.find((c) => c.id === cardId);
+  if (!card) throw new ApiError('NOT_FOUND', 'That card no longer exists.', 404);
+  if (card.familyId !== viewer()?.familyId && !isAdmin()) throw new ApiError('NOT_YOURS', 'You can only change your own family’s cards.', 403);
+  return card;
+}
+
+export const api = {
+  kind: 'mock',
+  onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+
+  // --- Auth / session -----------------------------------------------------
+  async me() {
+    expireTrades();
+    const u = viewer();
+    const fam = state.families.find((f) => f.id === u.familyId) || null;
+    return clone({ user: u, family: fam, role: u.role, phase: state.settings.phase, now: now(), settings: state.settings, ownerEmail: OWNER_EMAIL });
+  },
+
+  // --- Board ----------------------------------------------------------------
+  async version() { return { v: state.v }; },
+  async days() {
+    const keys = [...new Set(state.shifts.filter((s) => s.type !== 'extra').map((s) => dayKey(s.start)))].sort();
+    return [...keys, 'extras'];
+  },
+  /** Everything for one day ('extras' for extra shifts). Contact details are visible to signed-in parents (Erik, 2026-12-18). */
+  async board(day) {
+    const fam = viewer()?.familyId;
+    const shifts = state.shifts.filter((s) => (day === 'extras' ? s.type === 'extra' : s.type !== 'extra' && dayKey(s.start) === day));
+    const shiftIds = new Set(shifts.map((s) => s.id));
+    const slots = state.slots.filter((s) => shiftIds.has(s.shiftId));
+    const slotIds = new Set(slots.map((s) => s.id));
+    const stationIds = new Set(slots.map((s) => s.stationId));
+    const pending = state.trades.filter((t) => t.status === 'pending');
+    const cards = state.cards.filter((c) => slotIds.has(c.slotId)).map((c) => {
+      const sh = shifts.find((s) => s.id === state.slots.find((x) => x.id === c.slotId).shiftId);
+      const f = state.families.find((x) => x.id === c.familyId);
+      return {
+        ...c,
+        isMine: c.familyId === fam,
+        family: { id: f.id, displayName: f.displayName, icon: f.icon, child: f.child, session: f.session, parents: f.parents },
+        lockedReason: inLockWindow(sh, now(), state.settings) ? 'Changes closed: this shift starts within 72 hours.' : null,
+        pendingIn: pending.filter((t) => t.toCardId === c.id).length,
+        pendingOut: pending.some((t) => t.fromCardId === c.id),
+      };
+    });
+    return clone({ v: state.v, day, areas: state.areas, stations: state.stations.filter((s) => stationIds.has(s.id)), shifts, slots, cards });
+  },
+  async myCards() {
+    const fam = viewer()?.familyId;
+    const ix = indexState(state);
+    const cards = state.cards.filter((c) => c.familyId === fam).map((c) => {
+      const sl = c.slotId != null ? ix.slot.get(c.slotId) : null;
+      return { ...c, slot: sl, shift: sl ? ix.shift.get(sl.shiftId) : null, station: sl ? ix.station.get(sl.stationId) : null,
+        lockedReason: sl && inLockWindow(ix.shift.get(sl.shiftId), now(), state.settings) ? 'Changes closed' : null };
+    }).sort((a, b) => (a.shift ? new Date(a.shift.start) : Infinity) - (b.shift ? new Date(b.shift.start) : Infinity));
+    return clone(cards);
+  },
+
+  // --- Card actions -----------------------------------------------------------
+  async checkDrop(cardId, slotId) {
+    ownCard(cardId);
+    return checkDrop(state, cardId, slotId, ruleOpts());
+  },
+  async move(cardId, slotId) {
+    const card = ownCard(cardId);
+    const r = placementCheck(state, cardId, slotId, ruleOpts());
+    if (!r.ok) throw new ApiError(r.code, r.message);
+    const from = card.slotId;
+    card.slotId = slotId; card.source = isAdmin() && card.familyId !== viewer().familyId ? 'admin' : 'self'; card.version++;
+    supersede([card.id]);
+    audit(isAdmin() && card.familyId !== viewer().familyId ? 'admin_move' : 'move', { cardId, fromSlotId: from, toSlotId: slotId });
+    if (card.familyId !== viewer().familyId) notify(card.familyId, 'admin_moved', `The coordinator moved your card to ${describeCard(card)}.`);
+    commit();
+    return { v: state.v, message: `Moved to ${describeCard(card)}`, undo: { cardId, slotId: from } };
+  },
+  async setOpen(cardId, open, note = '') {
+    const card = ownCard(cardId);
+    card.openToTrade = !!open; card.tradeNote = open ? String(note).slice(0, 200) : ''; card.version++;
+    audit(open ? 'open_trade' : 'close_trade', { cardId });
+    commit();
+    return clone(card);
+  },
+
+  // --- Trades -------------------------------------------------------------------
+  async trades(box = 'in') {
+    expireTrades();
+    const fam = viewer()?.familyId;
+    const list = state.trades.filter((t) => box === 'in' ? t.toFamilyId === fam && t.status === 'pending'
+      : box === 'out' ? t.fromFamilyId === fam && t.status === 'pending'
+        : (t.toFamilyId === fam || t.fromFamilyId === fam) && t.status !== 'pending');
+    return clone(list.map((t) => ({
+      ...t,
+      fromFamily: famName(t.fromFamilyId), toFamily: famName(t.toFamilyId),
+      fromIcon: state.families.find((f) => f.id === t.fromFamilyId).icon,
+      toIcon: state.families.find((f) => f.id === t.toFamilyId).icon,
+      fromWhat: describeCard(state.cards.find((c) => c.id === t.fromCardId)),
+      toWhat: describeCard(state.cards.find((c) => c.id === t.toCardId)),
+    })));
+  },
+  async propose(fromCardId, toCardId, message = '') {
+    const from = ownCard(fromCardId);
+    const to = state.cards.find((c) => c.id === toCardId);
+    if (!to.openToTrade) throw new ApiError('LOCKED', `That card belongs to the ${famName(to.familyId)} and isn’t open to trade.`);
+    if (state.trades.some((t) => t.status === 'pending' && t.fromCardId === fromCardId)) throw new ApiError('P6', 'This card already has a trade request waiting. Cancel it first.');
+    const r = swapCheck(state, fromCardId, toCardId, ruleOpts({ asAdmin: false }));
+    if (!r.ok) throw new ApiError(r.code, r.message);
+    const expires = Math.min(new Date(now()).getTime() + state.settings.trade_expiry_hours * 3600e3, ...[from.slotId, to.slotId].map((sid) => {
+      const sh = state.shifts.find((s) => s.id === state.slots.find((x) => x.id === sid).shiftId);
+      return new Date(sh.start).getTime() - state.settings.lock_hours * 3600e3;
+    }));
+    const t = { id: nid(), fromCardId, toCardId, fromFamilyId: from.familyId, toFamilyId: to.familyId, fromSlotId: from.slotId, toSlotId: to.slotId,
+      status: 'pending', message: String(message).slice(0, 300), createdAt: new Date(now()).toISOString(), expiresAt: new Date(expires).toISOString(), closedAt: null };
+    state.trades.push(t);
+    audit('trade_propose', { cardId: fromCardId, details: { tradeId: t.id } });
+    notify(to.familyId, 'trade_request', `The ${famName(from.familyId)} wants to trade with you.`);
+    commit();
+    return clone(t);
+  },
+  async accept(tradeId) {
+    const t = pendingFor(tradeId, 'to');
+    const r = swapCheck(state, t.fromCardId, t.toCardId, ruleOpts({ asAdmin: false, exemptTradeId: t.id }));
+    if (!r.ok) {
+      t.status = 'superseded'; t.closedAt = new Date(now()).toISOString();
+      notify(t.fromFamilyId, 'trade_result', `Your trade with the ${famName(t.toFamilyId)} couldn’t happen: ${r.message}`);
+      commit();
+      throw new ApiError(r.code, `This trade can’t happen any more: ${r.message}`);
+    }
+    const c = state.cards.find((x) => x.id === t.fromCardId), d = state.cards.find((x) => x.id === t.toCardId);
+    const cSlot = c.slotId;
+    c.slotId = null; d.slotId = cSlot; c.slotId = t.toSlotId; // through NULL, as the unique index requires
+    for (const x of [c, d]) { x.source = 'trade'; x.version++; x.openToTrade = false; x.tradeNote = ''; }
+    t.status = 'accepted'; t.closedAt = new Date(now()).toISOString();
+    supersede([c.id, d.id], t.id);
+    audit('trade_accept', { cardId: d.id, details: { tradeId } });
+    notify(t.fromFamilyId, 'trade_result', `The ${famName(t.toFamilyId)} accepted! You’re now on ${describeCard(c)}.`);
+    commit();
+    return { v: state.v, message: `Traded. You’re now on ${describeCard(d)}.` };
+  },
+  async relocate(tradeId, slotId) {
+    const t = pendingFor(tradeId, 'to');
+    const r = checkMoves(state, [{ cardId: t.toCardId, toSlotId: slotId }, { cardId: t.fromCardId, toSlotId: t.toSlotId }], ruleOpts({ asAdmin: false, exemptTradeId: t.id }));
+    if (!r.ok) throw new ApiError(r.code, r.message);
+    const c = state.cards.find((x) => x.id === t.fromCardId), d = state.cards.find((x) => x.id === t.toCardId);
+    d.slotId = slotId; c.slotId = t.toSlotId;
+    for (const x of [c, d]) { x.source = 'relocate'; x.version++; x.openToTrade = false; x.tradeNote = ''; }
+    t.status = 'relocated'; t.relocateSlotId = slotId; t.closedAt = new Date(now()).toISOString();
+    supersede([c.id, d.id], t.id);
+    audit('trade_relocate', { cardId: d.id, details: { tradeId } });
+    notify(t.fromFamilyId, 'trade_result', `The ${famName(t.toFamilyId)} moved to an open spot, so you got their spot: ${describeCard(c)}.`);
+    commit();
+    return { v: state.v, message: `Done. You’re now on ${describeCard(d)}.` };
+  },
+  async decline(tradeId, message = '') {
+    const t = pendingFor(tradeId, 'to');
+    t.status = 'declined'; t.closedAt = new Date(now()).toISOString();
+    notify(t.fromFamilyId, 'trade_result', `The ${famName(t.toFamilyId)} said no thanks to your trade.${message ? ` “${message}”` : ''}`);
+    audit('trade_decline', { details: { tradeId } });
+    commit();
+    return { v: state.v };
+  },
+  async cancel(tradeId) {
+    const t = pendingFor(tradeId, 'from');
+    t.status = 'cancelled'; t.closedAt = new Date(now()).toISOString();
+    audit('trade_cancel', { details: { tradeId } });
+    commit();
+    return { v: state.v };
+  },
+
+  // --- Notifications ----------------------------------------------------------
+  async notifications() {
+    const fam = viewer()?.familyId;
+    return clone(state.notifications.filter((n) => n.familyId === fam).slice(0, 30));
+  },
+  async markRead(ids) {
+    for (const n of state.notifications) if (ids.includes(n.id) && !n.readAt) n.readAt = new Date(now()).toISOString();
+    commit(false);
+  },
+
+  // --- Demo-only controls (never in api.http.js) ---------------------------------
+  demo: {
+    viewers() {
+      const fams = new Map(state.families.map((f) => [f.id, f]));
+      return state.users
+        .filter((u) => u.role !== 'parent' || u.email.endsWith('@example.com') && !u.email.includes('b@'))
+        .map((u) => ({ id: u.id, role: u.role, label: u.role === 'owner' ? `${u.email} (root)` : u.role === 'admin' ? 'Coordinator (admin)' : `${fams.get(u.familyId).icon} ${fams.get(u.familyId).displayName}` }));
+    },
+    viewAs(userId) { state.demo.viewerUserId = userId; commit(false); },
+    setClock(iso) { state.demo.now = iso; expireTrades(); commit(); },
+    clock: () => state.demo.now,
+    reset() { localStorage.removeItem(KEY); state = load(); commit(false); },
+  },
+};
+
+function pendingFor(tradeId, side) {
+  const t = state.trades.find((x) => x.id === tradeId);
+  if (!t || t.status !== 'pending') throw new ApiError('GONE', 'That request isn’t waiting any more.');
+  const fam = viewer()?.familyId;
+  if ((side === 'to' ? t.toFamilyId : t.fromFamilyId) !== fam) throw new ApiError('NOT_YOURS', 'Only the other family can answer this request.', 403);
+  return t;
+}

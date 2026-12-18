@@ -1,0 +1,6 @@
+{
+  // Demo at mad.silicalayer.ai. A NEW Worker; never touch "silicalayer-site".
+  "name": "mad-demo",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "not_found_handling": "single-page-application" }
+}

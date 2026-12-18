@@ -38,20 +38,26 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - 2026-12-18 10:25 PT · Erik decided: **6-digit PIN**, one fixed PIN per email, sent once in the invite (no per-login emails, to stay under DreamHost's email cap). Lockout per `09` rate limits; the admin can re-send or reset a PIN. Owner account (`admin@ecpckids.com`) signs in with a one-time emailed code instead (Claude's recommendation; Erik hasn't objected).
 - 2026-12-18 10:30 PT · Erik confirmed: **AM / PM / AM-PM is the child's preschool class session** (school runs AM and PM; some kids attend both). Add `families.session ENUM('AM','PM','AM/PM')` to the data model and an import column (`Session`, `AM/PM`, `Class`). Shown on every card as a badge.
 - 2026-12-18 10:35 PT · Erik decided: **Feb 15 preferences date can move.** Order is: full demo → director approval → real app → preferences → draft → board. New dates TBD with the director.
+- 2026-12-18 11:05 PT · **Erik's Cloudflare permission:** Claude may sign in to Cloudflare to create **mad.silicalayer.ai** only: a new Worker `mad-demo` plus its custom domain. Do NOT touch anything else on silicalayer.ai (apex, `www`, the `silicalayer-site` Worker, other DNS records, zone settings). Do it at T1.12, not before.
 - **Still open (non-blocking):** iPad's exact role on event day; DreamHost plan type.
 - ~~Still open (asked 2026-12-18 10:10 PT):** what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- 2026-12-18 10:35 PT · Claude (cloud): T1.1 skeleton, T1.2 visual system, T1.3 seed + draft port, plus a read-only board (first half of T1.5).
+_(nothing; next up is T1.5b/T1.6, see Next)_
+
+## Next (pick up here)
+1. **T1.5b + T1.6 placing mode:** tap a card → Move → valid open slots light green, invalid dim with the reason (use `api.checkDrop`); drop on a locked card → locked `<dialog>`; on an open-to-trade card → trade prompt `<dialog>` (wording in `01`) → `api.propose`. Undo toast for 10 s. Wire the disabled **Move** and **Move mine to an open spot…** buttons in `app.js`.
+2. Replace `prompt()`/`confirm()` with real `<dialog>` elements (spec `06`).
+3. Flag for Aiya: the 2027 layout has 31 cleanup slots but the demo's 60 families include 36 owing 2+, so 5 can't get a cleanup. Real numbers may differ; the draft reports it.
 
 ## Todo: Target 1, the demo at mad.silicalayer.ai
 Order matters. Each line is one shippable chunk.
-- [ ] T1.1 Repo skeleton: `public/` (html, css, js modules), `api.js` adapter interface, `api.mock.js`, `robots.txt`, `noindex`
-- [ ] T1.2 Visual system: palette, type, card states, station icons, the "messy art" look (`06` card anatomy)
-- [ ] T1.3 Seed: the 2027 layout (`11`), 60 pretend animal families, draft-placed cards, ~10 open-to-trade, 1 pending request
-- [ ] T1.4 Rules in JS: placement check P1–P7, swap check, trade state machine (`02`)
-- [ ] T1.5 Board day view, All day mode, area/station columns, tap-to-move (`06` §3)
+- [x] T1.1 Repo skeleton: `public/` (html, css, js modules), `api.js` adapter interface, `api.mock.js`, `robots.txt`, `noindex`
+- [x] T1.2 Visual system: palette, type, card states, station icons, the "messy art" look (`06` card anatomy)
+- [x] T1.3 Seed: the 2027 layout (`11`), 60 pretend animal families, draft-placed cards, ~10 open-to-trade, 1 pending request
+- [x] T1.4 Rules in JS: placement check P1–P7, swap check, trade state machine (`02`)
+- [~] T1.5 Board day view (read-only done; tap-to-move next), All day mode, area/station columns, tap-to-move (`06` §3)
 - [ ] T1.6 Drop outcomes: move + undo toast, locked modal, trade prompt (`06` §4)
 - [ ] T1.7 My shifts + trade inbox: accept, move mine instead, decline, cancel (`06` §2, §5)
 - [ ] T1.8 "View as" switcher, demo clock presets, Reset demo, demo banner (`12`)
@@ -68,6 +74,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-18 11:40 PT · Claude (cloud): **T1.1–T1.4 done, T1.5 half done.** `public/` app (no build step): `index.html` (CSP, noindex), `css/mad.css` (MAD look: ink outlines, hard shadows, area colors, strip cards with icon, child, AM/PM badge, parents, phone, email), `js/layout-2027.js` (layout as data, reusable yearly), `js/rules.js` (P1–P7, swap check, check-drop), `js/draft.js` (snake draft + station placement), `js/seed-demo.js` (60 animal families, Tie-Dye pre-placed, ~10 open to trade, 1 pending request for Otter), `js/api.mock.js` (localStorage backend: move, open, propose/accept/relocate/decline/cancel, expiry, supersede, notifications, demo controls), `js/app.js` (My shifts page, board day view with filters/compact/print, view-as, demo clock, reset). `tests/draft.test.js` via `npm test`: draft properties over 100 seeds pass, 75% Prefer (prototype 73%). `wrangler.jsonc` for Worker `mad-demo` (not deployed). Run locally: `cd public && python3 -m http.server`.
 - 2026-12-18 10:30 PT · Claude (cloud): logged the AM/PM session decision.
 - 2026-12-18 10:25 PT · Claude (cloud): logged the 6-digit PIN decision.
 - 2026-12-18 10:20 PT · Claude (cloud): logged the contact-visibility decision.

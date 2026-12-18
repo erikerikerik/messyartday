@@ -14,5 +14,5 @@ Volunteer shift board for Messy Art Day (ECPC). Spec: `docs/blueprint/` (start w
 - `admin@ecpckids.com` is the hard-coded root account (owner), above the MAD admin and above the developer. No backdoors.
 - Production domain is mad.ecpckids.com (the blueprint says `shifts.`; `mad.` wins).
 - Never commit photos of real children.
-- Cloudflare: never touch the `silicalayer-site` Worker.
+- Cloudflare: Erik allows creating ONLY mad.silicalayer.ai (Worker `mad-demo` + its custom domain). Touch nothing else on silicalayer.ai: not the apex, `www`, the `silicalayer-site` Worker, other DNS records or zone settings.
 - New ideas go to **Parked** in the log, not into the build.

@@ -1,0 +1,7 @@
+{
+  "name": "mad-shift-board",
+  "private": true,
+  "type": "module",
+  "description": "Messy Art Day volunteer shift board. No build step; Node is only used for tests.",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}
