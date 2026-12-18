@@ -48,6 +48,7 @@ _(nothing)_
 
 ## Next (pick up here)
 0. **Deploy the demo (T1.12), on Strata:** follow `DEPLOY.md`. Cloud Claude could not deploy: the Cloudflare connector needs Erik to sign in again, and this cloud session can't take a saved API token. Code is ready; the Wrangler dry run packages all 14 files. When done, log the workers.dev URL and "mad.silicalayer.ai live" in Done.
+   - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
 1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
 2. **T1.9 timeline scrubber** (`06` §6): All day → snapshot ("2 of 2" per station, red when short), Now marker on Apr 18, Follow now.
 3. **T1.15 printables** with Signature + Time-in columns (Erik's hand-sign requirement).
