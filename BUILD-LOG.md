@@ -44,7 +44,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-_(nothing; next up is T1.5b/T1.6, see Next)_
+- 2026-12-18 11:50 PT · Claude (cloud): T1.5b/T1.6/T1.7: placing mode, drag, drop outcomes, trade prompt, relocate, undo, `<dialog>`s.
 
 ## Next (pick up here)
 1. **T1.5b + T1.6 placing mode:** tap a card → Move → valid open slots light green, invalid dim with the reason (use `api.checkDrop`); drop on a locked card → locked `<dialog>`; on an open-to-trade card → trade prompt `<dialog>` (wording in `01`) → `api.propose`. Undo toast for 10 s. Wire the disabled **Move** and **Move mine to an open spot…** buttons in `app.js`.
