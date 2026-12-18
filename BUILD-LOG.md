@@ -25,7 +25,17 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - 2026-12-18 09:00 PT · Claude (cloud): asked kickoff questions. **Answered so far:**
   - Repo: github.com/erikerikerik/messyartday (Erik created it).
   - Fallback if the real app never reaches mad.ecpckids.com: a version parents can look at and move cards on, on an iPad. Erik also asked about Google Sheets / free Google sites as a backend. See Claude's answer in chat 2026-12-18; decision pending.
-- **Still open:** demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
+- 2026-12-18 10:10 PT · Erik answered 3–7:
+  - **Present only a full build** to the MAD director; partial looks like failure. Building in chunks internally is fine.
+  - **Reusable every year**: nothing hard-coded to 2027; season archive/reset and copy-forward of the layout.
+  - **`admin@ecpckids.com` is the hard-baked root ("owner")**: above every account, including Erik's. It recovers access and assigns or removes the yearly MAD admin. No developer backdoor.
+  - **Printable schedules with a hand-signature column**: parents sign in at their slot.
+  - **Domain: mad.ecpckids.com** (replaces `shifts.` everywhere). Login idea: a PIN tied to the email, sent by email.
+  - **Look: the MAD website mockup** (`docs/design/mad-style.md`). Interaction model: **air traffic control flight strips**, picking up cards and slotting them into time bays.
+  - **Card shows**: parent name(s), child first name, AM / PM / AM-PM session, phone, email. Little random icons.
+  - Strata = Erik's machine/agent (confirmed).
+- **Still open (asked 2026-12-18 10:10 PT):** who can see phone and email on cards; PIN length and lockout; how the owner account signs in; what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
+- ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
 _(nothing yet)_
@@ -43,12 +53,17 @@ Order matters. Each line is one shippable chunk.
 - [ ] T1.9 Timeline scrubber: snapshot, staffed-of-needed, Now marker, Follow now (`06` §6)
 - [ ] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list)
 - [ ] T1.11 Mobile/iPad pass: 360 px, 44 px targets, no drag-on-scroll (`06` mobile)
+- [ ] T1.13 Owner role: `admin@ecpckids.com` above admin; assigns/revokes the MAD admin; recovery path (demo simulates it in "View as")
+- [ ] T1.14 PIN sign-in screen (mocked in the demo), emailed-PIN wording
+- [ ] T1.15 Printables: per-station and per-shift sign-in sheets with Signature + Time-in columns (`07`)
+- [ ] T1.16 Season tools: archive, wipe, copy layout forward to next year
 - [ ] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
 
 ## Todo: Target 2, the real app (later; see `10` milestones M0–M7)
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-18 10:10 PT · Claude (cloud): logged Erik's answers 3–7; added `docs/design/mad-style.md` and the photo-free mockup as the style reference; added owner/PIN/print/yearly-reuse todos.
 - 2026-12-18 09:25 PT · Claude (cloud): first commit to github.com/erikerikerik/messyartday: blueprint, this log, `CLAUDE.md` (session rules for both agents), `.gitignore`.
 - 2026-12-18 09:00 PT · Claude (cloud): read the full blueprint (00–12); copied it into `docs/blueprint/`; created this log.
 

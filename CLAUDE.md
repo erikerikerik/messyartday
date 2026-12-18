@@ -11,5 +11,8 @@ Volunteer shift board for Messy Art Day (ECPC). Spec: `docs/blueprint/` (start w
 - No build step. Plain ES modules, hand-written CSS, vendored libs in `public/vendor/`.
 - UI talks only to `api.js`; backends are adapters (`api.mock.js` now, `api.http.js` for DreamHost later).
 - Demo data: pretend animal families only. Never real ECPC names, emails or phones.
+- `admin@ecpckids.com` is the hard-coded root account (owner), above the MAD admin and above the developer. No backdoors.
+- Production domain is mad.ecpckids.com (the blueprint says `shifts.`; `mad.` wins).
+- Never commit photos of real children.
 - Cloudflare: never touch the `silicalayer-site` Worker.
 - New ideas go to **Parked** in the log, not into the build.
