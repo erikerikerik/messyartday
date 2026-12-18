@@ -1,0 +1,57 @@
+# MAD Shift Board: build log
+
+**Read this first, every session.** This project moves between two agents:
+- **Claude (cloud)**: Claude Code on claude.ai/code. Architecture calls, reviews, urgent fixes.
+- **Claude (Strata)**: Claude Code on Erik's Strata machine. Bulk implementation, `wrangler deploy`.
+
+## Rules for this file
+1. At the start of a session, read **Now / Next** and the latest **Done** entries before touching code.
+2. When you start an item, move it to **In progress** with your agent name and a timestamp.
+3. When you finish, move it to **Done** with a timestamp and one line on what changed and where.
+4. Timestamps are Pacific: `YYYY-MM-DD HH:MM PT`. Get them with `TZ=America/Los_Angeles date '+%Y-%m-%d %H:%M PT'`.
+5. Newest entries go at the top of each section. Don't delete history; strike through if something is cancelled.
+6. Anything that tries to creep into scope goes to **Parked**, not **Todo**.
+
+The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to those files.
+
+## Targets
+| # | Where | What | When |
+| --- | --- | --- | --- |
+| 1 | mad.silicalayer.ai | Static front-end demo, mock adapter, localStorage (`12`) | TBD (see Open questions) |
+| 2 | mad.ecpckids.com | Real PHP + MySQL app on ECPC's DreamHost (`04`) | TBD |
+| 3 | iPad | Event-day use (timeline at check-in) | Event: Sun 2027-04-18 |
+
+## Open questions (waiting on Erik)
+- 2026-12-18 09:00 PT · Claude (cloud): asked kickoff questions. **Answered so far:**
+  - Repo: github.com/erikerikerik/messyartday (Erik created it).
+  - Fallback if the real app never reaches mad.ecpckids.com: a version parents can look at and move cards on, on an iPad. Erik also asked about Google Sheets / free Google sites as a backend. See Claude's answer in chat 2026-12-18; decision pending.
+- **Still open:** demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
+
+## In progress
+_(nothing yet)_
+
+## Todo: Target 1, the demo at mad.silicalayer.ai
+Order matters. Each line is one shippable chunk.
+- [ ] T1.1 Repo skeleton: `public/` (html, css, js modules), `api.js` adapter interface, `api.mock.js`, `robots.txt`, `noindex`
+- [ ] T1.2 Visual system: palette, type, card states, station icons, the "messy art" look (`06` card anatomy)
+- [ ] T1.3 Seed: the 2027 layout (`11`), 60 pretend animal families, draft-placed cards, ~10 open-to-trade, 1 pending request
+- [ ] T1.4 Rules in JS: placement check P1–P7, swap check, trade state machine (`02`)
+- [ ] T1.5 Board day view, All day mode, area/station columns, tap-to-move (`06` §3)
+- [ ] T1.6 Drop outcomes: move + undo toast, locked modal, trade prompt (`06` §4)
+- [ ] T1.7 My shifts + trade inbox: accept, move mine instead, decline, cancel (`06` §2, §5)
+- [ ] T1.8 "View as" switcher, demo clock presets, Reset demo, demo banner (`12`)
+- [ ] T1.9 Timeline scrubber: snapshot, staffed-of-needed, Now marker, Follow now (`06` §6)
+- [ ] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list)
+- [ ] T1.11 Mobile/iPad pass: 360 px, 44 px targets, no drag-on-scroll (`06` mobile)
+- [ ] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
+
+## Todo: Target 2, the real app (later; see `10` milestones M0–M7)
+- [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
+
+## Done
+- 2026-12-18 09:25 PT · Claude (cloud): first commit to github.com/erikerikerik/messyartday: blueprint, this log, `CLAUDE.md` (session rules for both agents), `.gitignore`.
+- 2026-12-18 09:00 PT · Claude (cloud): read the full blueprint (00–12); copied it into `docs/blueprint/`; created this log.
+
+## Parked (not in scope unless Erik promotes it)
+- 2026-12-18 09:25 PT · Plan B backend: Google Apps Script web app with a Google Sheet as the database, as a third adapter (`api.gas.js`). Only if DreamHost falls through. Same UI.
+- 2026-12-18 09:25 PT · Single-iPad mode: the mock adapter on one iPad, added to the Home Screen, with Export/Import backup buttons. Works with zero backend.
