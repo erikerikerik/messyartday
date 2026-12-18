@@ -37,11 +37,13 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - 2026-12-18 10:20 PT · Erik decided: **every signed-in parent sees phone and email on cards** (overrides spec `09` privacy rule for contact info; children's full names, notes and preferences stay private). Consequence: sign-in must be strong enough to protect a contact list. Never show contact info signed-out or on the demo with real data.
 - 2026-12-18 10:25 PT · Erik decided: **6-digit PIN**, one fixed PIN per email, sent once in the invite (no per-login emails, to stay under DreamHost's email cap). Lockout per `09` rate limits; the admin can re-send or reset a PIN. Owner account (`admin@ecpckids.com`) signs in with a one-time emailed code instead (Claude's recommendation; Erik hasn't objected).
 - 2026-12-18 10:30 PT · Erik confirmed: **AM / PM / AM-PM is the child's preschool class session** (school runs AM and PM; some kids attend both). Add `families.session ENUM('AM','PM','AM/PM')` to the data model and an import column (`Session`, `AM/PM`, `Class`). Shown on every card as a badge.
-- **Still open (asked 2026-12-18 10:10 PT):** what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
+- 2026-12-18 10:35 PT · Erik decided: **Feb 15 preferences date can move.** Order is: full demo → director approval → real app → preferences → draft → board. New dates TBD with the director.
+- **Still open (non-blocking):** iPad's exact role on event day; DreamHost plan type.
+- ~~Still open (asked 2026-12-18 10:10 PT):** what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-_(nothing yet)_
+- 2026-12-18 10:35 PT · Claude (cloud): T1.1 skeleton, T1.2 visual system, T1.3 seed + draft port, plus a read-only board (first half of T1.5).
 
 ## Todo: Target 1, the demo at mad.silicalayer.ai
 Order matters. Each line is one shippable chunk.
