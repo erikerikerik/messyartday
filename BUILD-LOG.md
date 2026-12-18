@@ -35,7 +35,8 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
   - **Card shows**: parent name(s), child first name, AM / PM / AM-PM session, phone, email. Little random icons.
   - Strata = Erik's machine/agent (confirmed).
 - 2026-12-18 10:20 PT · Erik decided: **every signed-in parent sees phone and email on cards** (overrides spec `09` privacy rule for contact info; children's full names, notes and preferences stay private). Consequence: sign-in must be strong enough to protect a contact list. Never show contact info signed-out or on the demo with real data.
-- **Still open (asked 2026-12-18 10:10 PT):** PIN length and lockout; how the owner account signs in; what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
+- 2026-12-18 10:25 PT · Erik decided: **6-digit PIN**, one fixed PIN per email, sent once in the invite (no per-login emails, to stay under DreamHost's email cap). Lockout per `09` rate limits; the admin can re-send or reset a PIN. Owner account (`admin@ecpckids.com`) signs in with a one-time emailed code instead (Claude's recommendation; Erik hasn't objected).
+- **Still open (asked 2026-12-18 10:10 PT):** what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
@@ -64,6 +65,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-18 10:25 PT · Claude (cloud): logged the 6-digit PIN decision.
 - 2026-12-18 10:20 PT · Claude (cloud): logged the contact-visibility decision.
 - 2026-12-18 10:10 PT · Claude (cloud): logged Erik's answers 3–7; added `docs/design/mad-style.md` and the photo-free mockup as the style reference; added owner/PIN/print/yearly-reuse todos.
 - 2026-12-18 09:25 PT · Claude (cloud): first commit to github.com/erikerikerik/messyartday: blueprint, this log, `CLAUDE.md` (session rules for both agents), `.gitignore`.
