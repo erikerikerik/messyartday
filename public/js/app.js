@@ -488,6 +488,9 @@ async function renderMine() {
   if (!me.family) { location.hash = me.canAdmin ? '#/admin' : '#/board/2027-04-18'; return; }
   const [cards, incoming, outgoing, jobsPanel] = await Promise.all([api.myCards(), api.trades('in'), api.trades('out'), myJobsSection(refresh)]);
   const placed = cards.filter((c) => c.slotId != null).length;
+  const myAck = me.acks.find((a) => a.isMe);
+  // A card the coordinator (or ECPC admin) moved needs a look until this parent checks off again.
+  const movedByAdmin = (c) => c.adminMovedAt && !(myAck?.ackAt && myAck.ackAt >= c.adminMovedAt);
   const descOf = (c) => (c.shift ? `${shiftWhen(c.shift)}, ${c.station.name}` : 'a card from your tray');
   const goPlace = (c, tradeId = null) => {
     const day = c.shift ? dayOfShift(c.shift) : '2027-04-18';
@@ -495,7 +498,8 @@ async function renderMine() {
     location.hash = `#/board/${day}`;
   };
 
-  const myCard = (c) => h('article', { class: `my-card${c.slotId ? '' : ' tray'}` },
+  const myCard = (c) => h('article', { class: `my-card${c.slotId ? '' : ' tray'}${movedByAdmin(c) ? ' needs' : ''}` },
+    movedByAdmin(c) && h('span', { class: 'moved-tag' }, '🧭 Moved by the coordinator. Please look it over.'),
     h('span', { class: 'big-icon', 'aria-hidden': 'true' }, c.station ? c.station.icon : '🃏'),
     h('span', { class: 'when' }, c.shift ? shiftWhen(c.shift) : 'Not placed yet'),
     h('span', { class: 'where' }, c.station ? c.station.name : 'This card is in your tray. Pick an open spot on the board.'),
@@ -518,7 +522,7 @@ async function renderMine() {
         }, c.openToTrade ? '⇄ Open to trade: ON' : '⇄ Open to trade: off'),
         c.openToTrade && c.tradeNote && h('span', { class: 'empty-note' }, `“${c.tradeNote}”`)));
 
-  const request = (t, dir) => h('article', { class: 'request' },
+  const request = (t, dir) => h('article', { class: `request${dir === 'in' ? ' needs' : ''}` },
     h('p', { class: 'who-line' }, h('span', { 'aria-hidden': 'true', class: 'req-icon' }, dir === 'in' ? t.fromIcon : t.toIcon),
       dir === 'in' ? `The ${t.fromFamily} wants to swap` : `Waiting on the ${t.toFamily}`),
     h('div', { class: 'swap' },
@@ -546,9 +550,8 @@ async function renderMine() {
   if (unread.length) api.markRead(unread.map((n) => n.id));
 
   const app = $('#app');
-  const myAck = me.acks.find((a) => a.isMe);
   const others = me.acks.filter((a) => !a.isMe);
-  const ackBox = h('section', { class: `ack ${myAck?.ackAt ? 'done' : myAck?.resetAt ? 'reset' : ''}` },
+  const ackBox = h('section', { class: `ack ${myAck?.ackAt ? 'done' : myAck?.resetAt ? 'reset needs' : 'needs'}` },
     myAck?.ackAt
       ? [h('span', { class: 'ack-icon', 'aria-hidden': 'true' }, '✅'), h('div', {}, h('b', {}, `Thanks, ${me.user.name.split(' ')[0]}! You checked off your shifts.`),
         others.length ? h('small', {}, others.map((o) => (o.ackAt ? `${o.name.split(' ')[0]} has too ✓` : `Still waiting on ${o.name.split(' ')[0]}: they check off with their own email.`)).join(' ')) : null)]
@@ -574,7 +577,16 @@ async function renderMine() {
         outgoing.length ? h('section', { class: 'panel blue' }, h('h2', {}, 'Requests you sent'), outgoing.map((t) => request(t, 'out'))) : null,
         notes.length ? h('section', { class: 'panel green' }, h('h2', {}, '🔔 Recent'), h('ul', { class: 'notes' }, notes.slice(0, 6).map((n) => h('li', { class: n.readAt ? '' : 'unread' }, n.body)))) : null)),
   );
+  calmOnTouch(app);
   if (ui.celebrate) { ui.celebrate = false; splat(app.querySelector('.my-card'), 'var(--green)'); }
+}
+
+/** Boxes that need attention wiggle; pointing at, tapping or tabbing into one stops it for this visit. */
+function calmOnTouch(root) {
+  root.querySelectorAll('.needs').forEach((el) => {
+    const calm = () => el.classList.add('calm');
+    for (const ev of ['pointerenter', 'pointerdown', 'focusin']) el.addEventListener(ev, calm, { once: true });
+  });
 }
 
 // ================================================================ actions

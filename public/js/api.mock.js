@@ -269,7 +269,8 @@ export const api = {
     } else {
       card.slotId = slotId;
     }
-    for (const x of [card, other].filter(Boolean)) { x.version++; x.source = 'admin'; }
+    const movedAt = new Date(now()).toISOString();
+    for (const x of [card, other].filter(Boolean)) { x.version++; x.source = 'admin'; x.adminMovedAt = movedAt; }
     if (card.familyId !== viewer().familyId) notify(card.familyId, 'admin_moved', `The coordinator moved your card to ${describeCard(card)}.`);
     supersede([card.id, other?.id].filter(Boolean));
     audit(overrode ? 'lock_override' : 'admin_move', { cardId, fromSlotId: from, toSlotId: slotId, details: { onConflict: other ? onConflict : null, otherCardId: other?.id } });

@@ -178,6 +178,13 @@ main { max-width: 1600px; margin: auto; padding: 18px; }
   .nav { order: 3; flex-basis: 100%; }
   :root { --col: 168px; }
 }
+/* Needs attention: a short wiggle every few seconds, until the parent points at or taps the box. */
+.needs { animation: wiggle 3.2s ease-in-out infinite; }
+.needs.calm { animation: none; }
+.side-col .needs { animation-delay: .6s; }
+@keyframes wiggle { 0%, 14%, 100% { transform: rotate(0); } 3% { transform: rotate(-1.6deg); } 6% { transform: rotate(1.6deg); } 9% { transform: rotate(-1deg); } 12% { transform: rotate(.6deg); } }
+.my-card.needs { border-color: var(--orange); box-shadow: 3px 3px 0 var(--orange); }
+.moved-tag { grid-column: 1 / -1; justify-self: start; font-size: 13px; font-weight: 800; background: var(--yellow); border: 2px solid var(--ink); border-radius: 999px; padding: 2px 10px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print {
   .demo-bar, .header, .toolbar, .toasts { display: none !important; }
