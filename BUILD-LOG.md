@@ -46,7 +46,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- 2026-12-19 13:36 PT · Codex · Document the optional Google Sheets sync workflow, safety rules and rollout.
+- (nothing)
 
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
@@ -81,6 +81,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-19 13:37 PT · Codex (started 13:36 PT) · Added [the Google Sheets sync plan](docs/blueprint/13-google-sheets-sync.md) and linked it from the README and blueprint index. Design only. No live integration or change to demo hosting.
 - 2026-12-19 13:32 PT · Codex (started 13:26 PT) · Published upload history and safe undo for up to three consecutive imports. Added filterable Committee jobs, families and roles to the workbook and download access on Committee. Verified both live exports (mad-demo version 42220bc3), workbook XML and 12 Node tests. Demo only, no Google sync.
 - 2026-12-19 13:12 PT · Codex (started 13:09 PT) · Shared the front-page 👀 picker with the board after Sign out. Verified hover, theme changes, navigation and 390px/1280px layout on mad.silicalayer.ai (Worker version d0f73ae2).
 - 2026-12-19 13:02 PT · Codex · Deployed 83db049 to mad-demo (version c6ac1654-1d9c-458a-9880-4458a1112482). Verified the live hover picker, Calm sign-in, two dark green placement checks, Playful toggle and sign-out. Rebuilt 10 deployment-only AVIF assets from the original offline mk2 HTML (640px wide, quality 42), with guide images linked to the pinned GitHub commit. Keep event photos out of Git.

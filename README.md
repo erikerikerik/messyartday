@@ -27,3 +27,5 @@ In the demo, sign in as `coordinator@example.com` with any six digits. Open **Sp
 - The records and recovery points are local to this browser and installation. A demo reset or clearing site data removes them. Keep separate copies of important files.
 
 Coordinators can also download the full workbook from **Committee**. Filter **Committee jobs** by follow-up or due date, use **Committee families** to find the people to contact, and check **Committee roles** for vacant positions. These are review tabs. Only **Families** and **Stations** are imported. Changes in Google Sheets do not sync automatically.
+
+See the [Google Sheets sync plan](docs/blueprint/13-google-sheets-sync.md) for the proposed production workflow, examples of conflicting edits, recovery steps and pilot checklist. The database remains the official record.

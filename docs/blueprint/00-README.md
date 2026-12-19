@@ -22,6 +22,7 @@ The app replaces the 2026 process, in which every schedule change went through t
 | `10-build-plan-and-tests.md` | Milestones, acceptance tests, demo seed, handoff to Aiya |
 | `11-seed-2027-layout.md` | Starting shifts, stations and slot counts, taken from the real 2026 schedule |
 | `12-board-demo-on-silicalayer.md` | A board demo at mad.silicalayer.ai: a front-end demo on Cloudflare first, the same UI code as the real app |
+| [13-google-sheets-sync.md](13-google-sheets-sync.md) | Proposed optional coordinator workbook, sync rules, conflict review, recovery and rollout |
 
 ## The decisions in one place
 
