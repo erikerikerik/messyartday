@@ -11,9 +11,7 @@
 .theme-switch[aria-checked="false"] .ts-knob { left: 18px; }
 .theme-switch[aria-checked="true"] .ts-calm, .theme-switch[aria-checked="false"] .ts-play { opacity: .55; font-weight: 700; }
 @media (max-width: 700px) { .theme-switch .ts-word-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .theme-switch { padding: 4px 8px; gap: 5px; } }
-/* Front page header: the switch needs room, so the duplicate "Come get messy" button goes first. */
 .nav-actions .btn { white-space: nowrap; }
-@media (max-width: 1320px) { .nav-actions .hide-sm { display: none !important; } }
 @media (max-width: 1100px) { .navlinks { gap: 14px; } }
 @media print { .theme-switch { display: none !important; } }
 
@@ -63,6 +61,13 @@ html[data-theme="calm"] .wordmark { letter-spacing: normal; }
 /* Buttons: one clear blue for "do this", outlined for the rest. */
 html[data-theme="calm"] .btn { background: #1f5fbf; color: #ffffff; border-color: #1f5fbf; }
 html[data-theme="calm"] :is(.btn.light, .btn.ghost, .btn.secondary, .btn.pink) { background: #ffffff; color: #1f5fbf; border-color: #1f5fbf; }
+/* Each dark pill is a filled placement. Unplaced slots retain a hollow outline. */
+html[data-theme="calm"] .progress i { height: 16px; border-color: #4f565d; }
+html[data-theme="calm"] .progress i.on { display: grid; place-items: center; background: #1e6e31; border-color: #1e6e31; }
+html[data-theme="calm"] .progress i.on::after {
+  content: ""; width: 9px; height: 5px; margin-top: -2px;
+  border: solid #ffffff; border-width: 0 0 2px 2px; transform: rotate(-45deg);
+}
 html[data-theme="calm"] .btn.green { background: #1e6e31; border-color: #1e6e31; color: #ffffff; }
 html[data-theme="calm"] .btn.danger { background: #b3261e; border-color: #b3261e; color: #ffffff; }
 html[data-theme="calm"] .btn.ghost.danger { background: #ffffff; color: #b3261e; }
@@ -96,3 +101,44 @@ html[data-theme="calm"] :is(.activity, .gallery-item, .metric, .info-card, .supp
 html[data-theme="calm"] .hero-note { background: #f4f5f6; margin-inline: 0; }
 html[data-theme="calm"] .theme-switch .ts-track { background: #ffffff; border-color: #1a1a1a; }
 }
+
+.look-picker { position: relative; flex: none; }
+.look-trigger {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: transparent; border: none; border-radius: 50%; font-size: 24px; cursor: pointer;
+}
+.look-trigger:is(:hover, [aria-expanded="true"]) { background: var(--yellow); }
+#look-options {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 2;
+  display: flex; gap: 4px; padding: 5px; background: var(--white);
+  border: 2px solid var(--edge); border-radius: 30px; box-shadow: 3px 4px 0 var(--ink);
+  transform-origin: calc(100% - 22px) -28px;
+}
+#look-options[inert] { opacity: 0; pointer-events: none; transform: scale(.15); }
+#look-options button {
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 44px; padding: 0 13px; border: none; border-radius: 24px; cursor: pointer;
+  font: inherit; font-size: 15px; font-weight: 800; color: var(--ink); background: var(--white);
+}
+#look-options button::before { content: ""; width: 12px; }
+#look-options button[aria-pressed="true"]::before { content: "✓"; }
+#look-options button:hover { background: var(--blue); }
+#look-options button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.look-picker button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Allow this one orientation cue in Calm, including when a selection changes themes. */
+  html[data-theme] #look-options {
+    transition: transform 260ms cubic-bezier(.2,.75,.25,1), opacity 200ms ease-in-out !important;
+  }
+  html[data-theme] #look-options[inert] {
+    transition: transform 200ms ease-in-out, opacity 180ms ease-in !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) { #look-options[inert] { transform: none; } }
+@media (max-width: 380px) {
+  .header .nav { padding-inline: 10px; gap: 4px; }
+  .nav-actions { gap: 2px; }
+  .nav-actions .signin-btn { padding-inline: 9px; }
+  .signin-btn > [aria-hidden], .wordmark .mark { display: none; }
+}
+@media print { .look-picker { display: none; } }

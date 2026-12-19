@@ -10,9 +10,17 @@ function sync(btn) {
   btn.title = playful ? 'Switch to Calm: plain colors, high contrast, no motion' : 'Switch to Playful: the full Messy Art Day look';
 }
 
+function syncChoices() {
+  document.querySelectorAll('[data-look]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.look === document.documentElement.dataset.theme));
+  });
+}
+syncChoices();
+
 function apply(theme, save) {
   document.documentElement.dataset.theme = theme;
   if (save) { try { localStorage.setItem(KEY, theme); } catch { /* storage blocked */ } }
+  syncChoices();
   document.querySelectorAll('.theme-switch').forEach(sync);
 }
 

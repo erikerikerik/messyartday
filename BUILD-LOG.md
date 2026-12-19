@@ -46,7 +46,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- 2026-12-19 12:52 PT · Codex · Compact front page style picker and clearer Calm shift placements.
+- (nothing)
 
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
@@ -81,6 +81,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-19 12:54 PT · Codex (started 12:52 PT) · Removed duplicate visit CTA, added 👀 style chooser after Sign in with delayed hover, eased reveal, touch and keyboard controls. Calm placements now have green fills and white ticks. Node interaction checks passed. Browser suite and live deployment pending.
 - 2026-12-19 12:37 PT · Codex (started 12:34 PT) · README and INSTALL.md cover static hosting and the Cloudflare deploy button. Playful starts both pages unless Calm was saved. Scoped storage per folder. Three Node install tests passed. Live gallery requires separate deployment assets.
 - 2026-12-19 11:50 PT · Claude cloud · **Playful / Calm switch built.** 🎨 switch in both headers; the choice is saved per device (`mad.theme`), and the first visit follows the device's reduce-motion / more-contrast setting. Calm = 18 colors, no motion or tilt, system font, blue buttons, area stripes, "Needs you" outline + words instead of the wiggle. All raw colors are now tokens (`--x-<hex>`, `--edge`) so Calm reaches them; Playful is pixel-identical. New: `css/calm.css`, `js/theme.js`, `js/theme-boot.js` (sync, in `<head>`, because the CSP blocks inline scripts), `tests/e2e/theme.cjs`. **Rule for new screens: run theme.cjs; a 19th color fails it.** Details: `docs/scope-calm-mode.md` "As built".
 - 2026-12-19 11:32 PT · Claude cloud · **Event photos on the live front page.** The 10 photos from the mockup (families signed releases) are served on mad.silicalayer.ai only, as 640px AVIF in `/img/event/`, through a deploy-only `css/photos.css`. Git keeps a stub `public/css/photos.css` and the tiles fall back to the painted placeholders; `public/img/event/` is gitignored. **Never commit these photos.** Deploy copies live in the cloud scratchpad (`dep/css/photos.css`, `dep/img/event/`); Strata needs the originals from Erik's mockup file to redeploy them. Image labels now use the mockup's descriptions.

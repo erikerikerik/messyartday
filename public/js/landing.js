@@ -2,12 +2,58 @@
 // Demo rules: any email + any 6 digits signs in. Anything else is a wrong PIN.
 // The real app checks the PIN on the server (blueprint 09: rate limits, lockout).
 import { getSession, setSession, signOut } from './session.js';
-import { themeSwitch } from './theme.js';
-
-document.querySelector('.nav-actions')?.prepend(themeSwitch());
+import { setTheme } from './theme.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// Keep a short pointer bridge between the eyes and the two choices.
+const picker = $('.look-picker');
+const eyes = $('.look-trigger');
+const options = $('#look-options');
+let lookTimer;
+function showLooks(open) {
+  clearTimeout(lookTimer);
+  eyes.setAttribute('aria-expanded', String(open));
+  options.inert = !open;
+}
+picker.addEventListener('pointerenter', e => {
+  if (e.pointerType !== 'mouse') return;
+  clearTimeout(lookTimer);
+  lookTimer = setTimeout(() => showLooks(true), 160);
+});
+picker.addEventListener('pointerleave', e => {
+  if (e.pointerType !== 'mouse') return;
+  clearTimeout(lookTimer);
+  if (!options.contains(document.activeElement)) lookTimer = setTimeout(() => showLooks(false), 220);
+});
+eyes.addEventListener('click', () => showLooks(options.inert));
+eyes.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowDown') return;
+  e.preventDefault();
+  showLooks(true);
+  $('[aria-pressed="true"]', options).focus();
+});
+function dismissLooks() {
+  eyes.focus({ preventScroll: true });
+  showLooks(false);
+}
+$$('[data-look]', options).forEach(button => button.addEventListener('click', () => {
+  setTheme(button.dataset.look);
+  dismissLooks();
+}));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !options.inert) {
+    if (picker.contains(document.activeElement)) dismissLooks();
+    else showLooks(false);
+  }
+});
+for (const event of ['pointerdown', 'focusin']) {
+  document.addEventListener(event, e => { if (!picker.contains(e.target)) showLooks(false); });
+}
+picker.addEventListener('focusout', e => {
+  if (e.relatedTarget && !picker.contains(e.relatedTarget)) showLooks(false);
+});
+
 const OWNER = 'admin@ecpckids.com';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_TRIES = 5;

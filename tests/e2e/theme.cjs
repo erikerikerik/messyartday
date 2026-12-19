@@ -88,13 +88,21 @@ async function check(p, name) {
     const p = await b.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
     p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto(`${BASE}/`); await p.evaluate(() => localStorage.removeItem('mad.theme')); await p.reload();
-    const sw = p.locator('.theme-switch');
-    if (await sw.count() !== 1) fail('front page: no switch');
-    if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'playful') fail('front page: first visit is not Playful');
-    if (await sw.getAttribute('aria-checked') !== 'true') fail('switch should read on (Playful)');
-    await sw.click();
-    if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('switch did not turn on Calm');
-    if (await sw.getAttribute('aria-checked') !== 'false') fail('switch should read off (Calm)');
+    const eyes = p.locator('.look-trigger');
+    const calm = p.locator('[data-look="calm"]');
+    if (await p.locator('.signin-btn + .look-picker').count() !== 1) fail('eyes should follow sign in');
+    if (await p.locator('.nav-actions a[href="#visit"]').count()) fail('duplicate visit button');
+    if (await p.locator('[data-look="playful"]').getAttribute('aria-pressed') !== 'true') fail('Playful should be selected');
+    await eyes.hover();
+    if (await eyes.getAttribute('aria-expanded') !== 'false') fail('picker opened immediately');
+    await p.waitForSelector('#look-options:not([inert])', { state: 'attached' });
+    await calm.hover();
+    await calm.click();
+    if (await calm.getAttribute('aria-pressed') !== 'true') fail('Calm was not selected');
+    await eyes.press('ArrowDown');
+    if (!await calm.evaluate(el => el === document.activeElement)) fail('keyboard focus');
+    await p.keyboard.press('Escape');
+    if (await eyes.getAttribute('aria-expanded') !== 'false') fail('Escape did not close picker');
     await p.reload();
     if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('Calm lost on reload');
     await check(p, 'front page');
@@ -107,6 +115,10 @@ async function check(p, name) {
     if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('board did not pick up Calm');
     if (await p.locator('.theme-switch[aria-checked="false"]').count() !== 1) fail('board: switch missing or wrong state');
     await check(p, 'my shifts');
+    const filled = await p.locator('.progress i.on').evaluateAll(items => items.every(el =>
+      getComputedStyle(el).backgroundColor === 'rgb(30, 110, 49)' &&
+      getComputedStyle(el, '::after').borderBottomWidth === '2px'));
+    if (!filled) fail('placed shifts need green fills and white checks');
     if (!(await p.locator('.needs').count())) console.log('(no "needs you" items for this viewer)');
     await p.screenshot({ path: path.join(OUT, 'calm-mine-1280.png'), fullPage: true });
     await viewAs(p, /Coordinator/);
@@ -123,15 +135,17 @@ async function check(p, name) {
 
   // 2. Check Playful with reduced motion, then audit the mobile Calm layout.
   {
-    const p = await b.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    const p = await b.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', hasTouch: true });
     p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto(`${BASE}/`);
     if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'playful') fail('reduced motion changed the default theme');
     if (await p.evaluate(() => document.getAnimations().some(a => a.playState === 'running'))) fail('motion is still running');
-    await p.locator('.theme-switch').click();
-    if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('mobile Calm switch failed');
-    const box = await p.locator('.theme-switch').boundingBox();
-    if (!box || box.width > 120) fail(`phone switch too wide: ${box && box.width}`);
+    await p.locator('.look-trigger').tap();
+    if (await p.evaluate(() => document.getAnimations().length)) fail('reduced motion picker animated');
+    const box = await p.locator('#look-options').boundingBox();
+    if (!box || box.x < 0 || box.x + box.width > 390) fail('picker outside phone viewport');
+    await p.locator('[data-look="calm"]').tap();
+    if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('mobile Calm choice failed');
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (scroll > 0) fail(`front page scrolls sideways by ${scroll}px at 390`);
     const menuRight = await p.evaluate(() => document.querySelector('.menu-toggle').getBoundingClientRect().right);
