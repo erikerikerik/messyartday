@@ -65,7 +65,7 @@ const log = (...a) => console.log(...a);
   if (await card.count()) {
     const cb = await card.boundingBox();
     await p.mouse.move(cb.x + 30, cb.y + 20); await p.mouse.down(); await p.mouse.move(cb.x + 60, cb.y + 60, { steps: 5 }); await p.waitForTimeout(600);
-    log('drag ghost present:', await p.locator('.ghost').count());
+    log('drag ghost present:', await p.locator('.drag-ghost').count());
     const tgt = p.locator('.open-slot.target-ok').first();
     if (await tgt.count()) { await tgt.scrollIntoViewIfNeeded().catch(()=>{}); const tb = await tgt.boundingBox();
       await p.mouse.move(tb.x + tb.width/2, tb.y + tb.height/2, { steps: 10 }); await p.screenshot({ path: require('path').join(__dirname, 'out', 'drag.png') }); await p.mouse.up(); await p.waitForTimeout(500);

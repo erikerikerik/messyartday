@@ -413,7 +413,7 @@ async function beginDrag(e) {
   const r = drag.el.getBoundingClientRect();
   drag.offX = drag.x - r.left; drag.offY = drag.y - r.top;
   drag.ghost = drag.el.cloneNode(true);
-  drag.ghost.classList.add('ghost'); drag.ghost.removeAttribute('data-card');
+  drag.ghost.classList.add('drag-ghost'); drag.ghost.removeAttribute('data-card');
   drag.ghost.style.width = `${r.width}px`;
   drag.ghost.style.transform = `translate(${r.left}px, ${r.top}px) rotate(-3deg) scale(1.04)`;
   document.body.append(drag.ghost);
