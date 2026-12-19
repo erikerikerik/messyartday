@@ -544,12 +544,12 @@ async function renderMine() {
   const app = $('#app');
   const myAck = me.acks.find((a) => a.isMe);
   const others = me.acks.filter((a) => !a.isMe);
-  const ackBox = h('section', { class: `ack ${myAck?.ackAt ? 'done' : ''}` },
+  const ackBox = h('section', { class: `ack ${myAck?.ackAt ? 'done' : myAck?.resetAt ? 'reset' : ''}` },
     myAck?.ackAt
       ? [h('span', { class: 'ack-icon', 'aria-hidden': 'true' }, '✅'), h('div', {}, h('b', {}, `Thanks, ${me.user.name.split(' ')[0]}! You checked off your shifts.`),
         others.length ? h('small', {}, others.map((o) => (o.ackAt ? `${o.name.split(' ')[0]} has too ✓` : `Still waiting on ${o.name.split(' ')[0]}: they check off with their own email.`)).join(' ')) : null)]
-      : [h('span', { class: 'ack-icon', 'aria-hidden': 'true' }, '👋'), h('div', {}, h('b', {}, `${me.user.name.split(' ')[0]}, have you seen your family’s shifts?`),
-        h('small', {}, others.length ? `Each parent checks off with their own email, so the coordinator knows you’ve ${others.length === 1 ? 'both' : 'all'} seen them.` : 'Tap to let the coordinator know you’ve seen them.')),
+      : [h('span', { class: 'ack-icon', 'aria-hidden': 'true' }, myAck?.resetAt ? '🔁' : '👋'), h('div', {}, h('b', {}, myAck?.resetAt ? `${me.user.name.split(' ')[0]}, your shifts changed!` : `${me.user.name.split(' ')[0]}, have you seen your family’s shifts?`),
+        h('small', {}, myAck?.resetAt ? 'Your shifts changed since you last checked them. Please look them over and check off again.' : others.length ? `Each parent checks off with their own email, so the coordinator knows you’ve ${others.length === 1 ? 'both' : 'all'} seen them.` : 'Tap to let the coordinator know you’ve seen them.')),
         h('button', { class: 'btn green', type: 'button', onclick: async (e) => { await api.acknowledge(); splat(e.currentTarget, 'var(--green)'); toast('Checked off. Thank you!'); refresh(); } }, '✓ I’ve seen our shifts')]);
   app.replaceChildren(
     h('div', { class: 'page-title' }, h('div', {},

@@ -177,10 +177,10 @@ async function signins() {
   const filters = [['all', `All (${data.families.length})`], ['none', `🚫 Never signed in (${counts.none})`], ['looked', `👀 Looked, not checked off (${counts.looked})`], ['half', `½ One parent still to go (${counts.half})`], ['done', `✅ Everyone checked off (${counts.done})`]];
   const list = data.families.filter((f) => signinFilter.show === 'all' || famState(f) === signinFilter.show);
   const missing = data.families.flatMap((f) => f.parents.filter((p) => !p.ackAt).map((p) => p.email));
-  const pill = (p) => h('div', { class: `who-pill ${p.ackAt ? 'acked' : p.signIns ? 'seen' : 'never'}` },
-    h('span', { class: 'who-mark', 'aria-hidden': 'true' }, p.ackAt ? '✅' : p.signIns ? '👀' : '⬜'),
+  const pill = (p) => h('div', { class: `who-pill ${p.ackAt ? 'acked' : p.resetAt ? 'reset' : p.signIns ? 'seen' : 'never'}` },
+    h('span', { class: 'who-mark', 'aria-hidden': 'true' }, p.ackAt ? '✅' : p.resetAt ? '🔁' : p.signIns ? '👀' : '⬜'),
     h('span', {}, h('b', {}, p.name.split(' ')[0]), h('small', {}, p.email),
-      h('small', {}, p.ackAt ? `Checked off ${whenLabel(p.ackAt)}` : p.signIns ? `Signed in ${plural(p.signIns, 'time')}, last ${whenLabel(p.lastSignIn)} · not checked off` : 'Never signed in')));
+      h('small', {}, p.ackAt ? `Checked off ${whenLabel(p.ackAt)}` : p.resetAt ? `Shifts changed ${whenLabel(p.resetAt)} · needs to check off again` : p.signIns ? `Signed in ${plural(p.signIns, 'time')}, last ${whenLabel(p.lastSignIn)} · not checked off` : 'Never signed in')));
   return [
     h('div', { class: 'meters' },
       meter('Parents signed in', signed, parents.length, 'blue'),
@@ -664,7 +664,7 @@ async function team() {
 // ================================================================ activity
 const ACT_ICON = { move: '🃏', admin_move: '🧭', lock_override: '🔓', trade_propose: '⇄', trade_accept: '🤝', trade_decline: '✕', trade_cancel: '↩', trade_relocate: '↪', open_trade: '⇄', close_trade: '🔒',
   station_add: '🎪', station_edit: '✏️', station_delete: '🗑️', family_add: '👪', family_edit: '✏️', family_delete: '🗑️', template_save: '💾', template_apply: '✨', template_delete: '🗑️',
-  export: '⬇️', import: '⬆️', role_change: '🗝️', ack_shifts: '✅', undo: '↩', publish: '📣' };
+  export: '⬇️', import: '⬆️', role_change: '🗝️', ack_shifts: '✅', ack_reset: '🔁', undo: '↩', publish: '📣' };
 async function activity() {
   const list = await api.admin.activity(80);
   const say = (a) => {
@@ -683,6 +683,7 @@ async function activity() {
       case 'import': return `uploaded a spreadsheet: ${d.added} added, ${d.updated} updated, ${d.removed} removed`;
       case 'role_change': return `made ${d.email} ${d.to === 'parent' ? 'a parent again' : d.to}`;
       case 'ack_shifts': return 'checked off their shifts';
+      case 'ack_reset': return `cleared ${d.name}’s check-off: their family’s shifts changed, so they need to look again`;
       case 'template_save': return `saved the template “${d.name}”`;
       case 'template_apply': return `used the template “${d.name}”`;
       case 'publish': return 'published the draft';

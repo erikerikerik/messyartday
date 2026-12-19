@@ -422,3 +422,5 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
 .ack-icon { font-size: 32px; }
 @media print { .admin-nav, .admin-actions, .card-actions { display: none; } }
 .dlg { max-height: calc(100dvh - 24px); overflow: auto; }
+.ack.reset { background: var(--area-pink, #ffd6e0); }
+.who-pill.reset { border-color: #d0457a; background: #ffe3ec; }

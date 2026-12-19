@@ -352,6 +352,7 @@ export function makeAdmin(ctx) {
       const u = viewer();
       if (!u?.familyId) throw new ApiError('NO_FAMILY', 'Only parents check off their shifts.');
       S().acks[u.id] = new Date(now()).toISOString();
+      if (S().ackResets) delete S().ackResets[u.id];
       audit('ack_shifts', { details: { email: u.email } });
       commit();
       return { at: S().acks[u.id] };
@@ -368,7 +369,7 @@ export function makeAdmin(ctx) {
         id: f.id, displayName: f.displayName, icon: f.icon, child: f.child,
         parents: f.parents.map((p) => {
           const u = st.users.find((x) => x.email.toLowerCase() === p.email.toLowerCase());
-          return { name: p.name, email: p.email, phone: p.phone, userId: u?.id, lastSignIn: lastBy.get(u?.id) || null, signIns: countBy.get(u?.id) || 0, lastView: viewBy.get(u?.id) || null, ackAt: st.acks[u?.id] || null };
+          return { name: p.name, email: p.email, phone: p.phone, userId: u?.id, lastSignIn: lastBy.get(u?.id) || null, signIns: countBy.get(u?.id) || 0, lastView: viewBy.get(u?.id) || null, ackAt: st.acks[u?.id] || null, resetAt: (!st.acks[u?.id] && st.ackResets?.[u?.id]?.at) || null };
         }),
       }));
       const users = new Map(st.users.map((u) => [u.id, u]));

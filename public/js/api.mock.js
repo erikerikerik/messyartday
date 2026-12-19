@@ -22,7 +22,44 @@ function load() {
   localStorage.setItem(KEY, JSON.stringify(s));
   return s;
 }
+/** What a family would see on My shifts: each placed card's shift times + station. A swap between two
+ *  identical spots changes nothing; a new time, station or tray trip does. */
+function placementSigs(st) {
+  const ix = indexState(st);
+  const by = new Map();
+  for (const c of st.cards) {
+    if (c.slotId == null) continue;
+    const sl = ix.slot.get(c.slotId); const sh = sl && ix.shift.get(sl.shiftId);
+    if (!sh) continue;
+    if (!by.has(c.familyId)) by.set(c.familyId, []);
+    by.get(c.familyId).push(`${sh.start}|${sh.end}|${sl.stationId}`);
+  }
+  const out = {};
+  for (const f of st.families) out[f.id] = (by.get(f.id) || []).sort().join(',');
+  return out;
+}
+/** Erik: a family's shifts changed → every parent's check-off is cleared, so nobody can say they never saw
+ *  the new spot. Runs on every commit, so moves, trades, admin moves, station edits and imports all count. */
+function resetAcksOnMoves() {
+  const sigs = placementSigs(state);
+  const old = state.placeSigs;
+  state.placeSigs = sigs;
+  if (!old) return; // first run after seeding or an upgrade: just take a baseline
+  state.ackResets ||= {};
+  const at = new Date(now()).toISOString();
+  for (const f of state.families) {
+    if (!(f.id in old) || old[f.id] === sigs[f.id]) continue;
+    for (const p of f.parents) {
+      const u = state.users.find((x) => x.email === p.email);
+      if (!u || !state.acks[u.id]) continue;
+      state.ackResets[u.id] = { at, was: state.acks[u.id] };
+      delete state.acks[u.id];
+      state.audit.unshift({ id: nid(), v: state.v + 1, at, userId: null, action: 'ack_reset', familyId: f.id, details: { email: u.email, name: p.name } });
+    }
+  }
+}
 function commit(changed = true) {
+  if (state.acks) resetAcksOnMoves();
   if (changed) state.v++;
   localStorage.setItem(KEY, JSON.stringify(state));
 }
@@ -93,6 +130,7 @@ const admin = makeAdmin({
   S: () => state, replace: (s) => { state = s; }, commit, audit, notify, viewer, nid, now, ApiError, clone,
 });
 if (freshSeed) { admin.seedTemplates(); commit(false); }
+if (!state.placeSigs) { state.placeSigs = placementSigs(state); commit(false); }
 
 /** Did this move go through a lock (72-hour window or a locked shift)? Then the coordinator owes the family a heads-up. */
 function lockedSlot(slotId) {
@@ -113,7 +151,7 @@ export const api = {
     const fam = state.families.find((f) => f.id === u.familyId) || null;
     const acks = fam ? fam.parents.map((p) => {
       const pu = state.users.find((x) => x.email.toLowerCase() === p.email.toLowerCase());
-      return { name: p.name, email: p.email, isMe: pu?.id === u.id, ackAt: (pu && state.acks[pu.id]) || null };
+      return { name: p.name, email: p.email, isMe: pu?.id === u.id, ackAt: (pu && state.acks[pu.id]) || null, resetAt: (pu && !state.acks[pu.id] && state.ackResets?.[pu.id]?.at) || null };
     }) : [];
     return clone({ user: u, family: fam, role: u.role, roleLabel: ROLE_LABEL[u.role], canAdmin: isAdmin(), canFullAdmin: ['admin', 'owner'].includes(u.role),
       phase: state.settings.phase, now: now(), settings: state.settings, ownerEmail: OWNER_EMAIL, acks, eventDay: state.season.eventDay,
