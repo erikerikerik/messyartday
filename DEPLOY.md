@@ -1,5 +1,9 @@
 # Deploying the demo to mad.silicalayer.ai
 
+For a separate installation, use [INSTALL.md](INSTALL.md). The steps below are specific to the original demo.
+
+**Preserve the live gallery before deploying.** Git contains placeholder CSS. Restore the approved deployment-only `public/css/photos.css` and `public/img/event/` in a staging copy before uploading. Keep these photos out of Git. Deploying a clean checkout replaces the gallery with placeholders.
+
 The demo is static files in `public/` served by a **new** Cloudflare Worker named `mad-demo` (`wrangler.jsonc`).
 No secrets, no backend. Data lives in each visitor's browser (localStorage).
 
@@ -29,7 +33,7 @@ Never touch anything else on silicalayer.ai: not the apex, `www`, the `silicalay
 5. Attach the domain in the Cloudflare dashboard, which is the only step that touches the silicalayer.ai zone, and it only adds `mad`:
    Workers & Pages → **mad-demo** → Settings → Domains & Routes → **+ Add** → **Custom domain** → type `mad.silicalayer.ai` → Add domain.
    Cloudflare creates the `mad` DNS record and certificate itself. It can take a few minutes.
-6. Open https://mad.silicalayer.ai. You should see the dark "DEMO · Pretend families" bar.
+6. Open https://mad.silicalayer.ai. Check the event page and gallery, then sign in to see the demo board.
 
 ## Every later deploy
 ```

@@ -1,6 +1,6 @@
 // Who is signed in on this device. Demo only: the real app (api.http.js) uses a
 // server session cookie set after the email + PIN check, and this file goes away.
-const KEY = 'mad.session';
+const KEY = (globalThis.madStoragePrefix || '') + 'mad.session';
 
 export function getSession() {
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s && s.email ? s : null; } catch { return null; }

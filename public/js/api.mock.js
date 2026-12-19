@@ -8,7 +8,7 @@ import { dayKey, shiftWhen } from './util.js';
 import { makeAdmin, ROLE_LABEL } from './mock-admin.js';
 import { makeCommittee } from './mock-committee.js';
 
-const KEY = 'mad-demo-v2'; // v2: admin side (sign-ins, templates, exports)
+const KEY = (globalThis.madStoragePrefix || '') + 'mad-demo-v2'; // v2: admin side (sign-ins, templates, exports)
 let freshSeed = false;
 let state = load();
 const listeners = new Set();

@@ -11,7 +11,7 @@ An on/off switch at the top of the page.
 - A real switch in the header on **both** the front page and the board: `🎨 Playful [●○] Calm`. It uses `role="switch"`, and its label says what it does. On phones it shrinks to the icon plus the switch, with the label kept for screen readers.
 - One tap changes the whole site right away. No reload, and nothing else changes.
 - The choice is remembered on that device (localStorage `mad.theme`). In the real app it becomes an account setting, so a parent's iPad and phone agree.
-- **First visit default:** Playful, unless the device already asks for less. `prefers-reduced-motion` or `prefers-contrast: more` starts in Calm. The switch always wins after that.
+- **First visit default** is Playful. Reduced motion still suppresses effects. Choosing Calm saves that preference for this installation in this browser.
 
 ## What changes in Calm
 | Playful today | Calm |
@@ -70,7 +70,7 @@ About **1 to 1.5 days**: half a day for tokenizing the current colors, half a da
 
 ## Open questions for Erik (settled at build time with the recommendations; Erik can still change any of them)
 1. Labels: **Playful / Calm**, or **Fun / Plain**, or something else? → Built as **Playful / Calm**.
-2. Is the default OK: Playful, but Calm when the device already asks for reduced motion or more contrast? → Built that way.
+2. Erik chose Playful for all first visits on December 19, 2026.
 3. Should the coordinator be able to set the default for everyone (for example, Calm on the event-day iPad)? → Not built; parked. On the iPad, flip the switch once and it stays.
 4. Keep the animal icons in Calm? (Recommended: yes.) → Kept.
 

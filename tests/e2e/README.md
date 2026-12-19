@@ -12,4 +12,4 @@ node tests/e2e/frontdoor.cjs # front page, sign-in pop-up, wrong PIN, forgot PIN
 Each prints what happened and `errors: []` when the page threw nothing. Needs Playwright (`npm i -g playwright` and `npx playwright install chromium` on a new machine).
 
 The board lives at `/board/` behind the sign-in. Tests load Playwright through `signed-in.cjs`, which starts every page signed in. `frontdoor.cjs` uses plain Playwright to test the front door itself.
-- `theme.cjs`: the Playful/Calm switch on both pages, remembered across reloads; reduce-motion starts in Calm; in Calm every screen stays within the 18 colors, has no animations and passes text contrast.
+- `theme.cjs`: the Playful/Calm switch on both pages, remembered across reloads; reduced motion keeps Playful and suppresses animations; in Calm every screen stays within the 18 colors, has no animations and passes text contrast.

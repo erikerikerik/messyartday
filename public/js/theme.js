@@ -1,6 +1,6 @@
 // The Playful / Calm switch. On = Playful (today's look), off = Calm (css/calm.css).
 // The choice is saved on this device; js/theme-boot.js applies it before first paint.
-const KEY = 'mad.theme';
+const KEY = (globalThis.madStoragePrefix || '') + 'mad.theme';
 
 export const isCalm = () => document.documentElement.dataset.theme === 'calm';
 

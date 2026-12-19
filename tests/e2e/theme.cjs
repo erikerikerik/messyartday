@@ -1,6 +1,5 @@
-// Playful / Calm switch: works on both pages, is remembered, follows the device's
-// "reduce motion" setting on a first visit, and Calm keeps to the 18-color palette
-// with no motion and readable contrast.
+// Playful is the first-visit default, including with reduced motion.
+// Check saved choices and the Calm palette, motion and contrast.
 // node tests/e2e/theme.cjs  (against `python3 -m http.server 8765` in public/, or BASE=...)
 const { chromium } = require('./signed-in.cjs');
 const path = require('path');
@@ -122,12 +121,15 @@ async function check(p, name) {
     await p.context().close();
   }
 
-  // 2. A device that asks for reduced motion starts in Calm.
+  // 2. Check Playful with reduced motion, then audit the mobile Calm layout.
   {
     const p = await b.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     p.on('pageerror', (e) => errs.push(String(e)));
     await p.goto(`${BASE}/`);
-    if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('reduced motion did not start in Calm');
+    if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'playful') fail('reduced motion changed the default theme');
+    if (await p.evaluate(() => document.getAnimations().some(a => a.playState === 'running'))) fail('motion is still running');
+    await p.locator('.theme-switch').click();
+    if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('mobile Calm switch failed');
     const box = await p.locator('.theme-switch').boundingBox();
     if (!box || box.width > 120) fail(`phone switch too wide: ${box && box.width}`);
     const scroll = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
