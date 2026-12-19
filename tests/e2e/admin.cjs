@@ -160,7 +160,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
 
   // --- lock override, with the tell-the-family reminder
   await viewAs(/Coordinator · admin/);
-  await p.locator('#demo-bar select').nth(1).selectOption({ index: 1 }); await p.waitForTimeout(400); // Apr 15, 9 pm: weekend locked
+  await p.locator('#demo-bar select').nth(1).selectOption('2027-04-15T21:00:00-07:00'); await p.waitForTimeout(400); // Apr 15, 9 pm: weekend locked
   await p.goto(`${BASE}/#/board/2027-04-18`); await p.waitForTimeout(700);
   const locked = p.locator('.strip.closed.pickable').first();
   log('locked cards pickable by admin:', await p.locator('.strip.closed.pickable').count());

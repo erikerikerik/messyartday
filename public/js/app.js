@@ -11,6 +11,7 @@ import { h, dayKey, dayLabel, shiftWhen, timeRange, whenLabel } from './util.js'
 import { modal, toast, splat } from './ui.js';
 import { snakeBoard } from './snake.js';
 import { renderAdmin, tellFamilies } from './admin.js';
+import { renderCommittee, myJobsSection } from './committee.js';
 
 const $ = (sel) => document.querySelector(sel);
 const ui = {
@@ -24,6 +25,7 @@ let me = null;
 let board = null; // last board payload, with lookups
 
 const CLOCK_PRESETS = [
+  { iso: '2026-12-19T10:00:00-08:00', label: 'Dec 19 · committee planning' },
   { iso: '2027-03-15T10:00:00-07:00', label: 'Mar 15 · board open' },
   { iso: '2027-04-15T21:00:00-07:00', label: 'Apr 15, 9 pm · weekend locked' },
   { iso: '2027-04-18T11:15:00-07:00', label: 'Apr 18, 11:15 am · event day' },
@@ -59,6 +61,7 @@ function renderDemoBar() {
 async function renderHeader(route) {
   const notes = me.family ? await api.notifications() : [];
   const unread = notes.filter((n) => !n.readAt).length;
+  const committee = api.committee.access();
   const link = (href, label, icon, active) => h('a', { href, 'aria-current': active ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, icon), label);
   $('#header').replaceChildren(
     h('a', { class: 'wordmark', href: '#/mine', 'aria-label': 'Messy Art Day shift board, home' },
@@ -68,6 +71,7 @@ async function renderHeader(route) {
       link(`#/board/${route.name === 'board' && route.day ? route.day : '2027-04-18'}`, 'The board', '🗂️', route.name === 'board'),
       isAdmin() && h('a', { href: '#/admin', 'aria-current': route.name === 'admin' ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, '🧭'), 'Admin',
         me.reminders ? h('span', { class: 'count-dot', 'aria-label': `${me.reminders} families to tell` }, me.reminders) : null),
+      committee.canSee && link('#/committee', 'Committee', '📋', route.name === 'committee'),
     ),
     me.family && h('button', { class: 'bell', type: 'button', 'aria-label': `${unread} new alerts`, onclick: () => { location.hash = '#/mine'; } },
       '🔔', unread ? h('span', { class: 'count' }, unread) : null),
@@ -482,7 +486,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.placi
 // ================================================================ my shifts
 async function renderMine() {
   if (!me.family) { location.hash = me.canAdmin ? '#/admin' : '#/board/2027-04-18'; return; }
-  const [cards, incoming, outgoing] = await Promise.all([api.myCards(), api.trades('in'), api.trades('out')]);
+  const [cards, incoming, outgoing, jobsPanel] = await Promise.all([api.myCards(), api.trades('in'), api.trades('out'), myJobsSection(refresh)]);
   const placed = cards.filter((c) => c.slotId != null).length;
   const descOf = (c) => (c.shift ? `${shiftWhen(c.shift)}, ${c.station.name}` : 'a card from your tray');
   const goPlace = (c, tradeId = null) => {
@@ -564,6 +568,7 @@ async function renderMine() {
         cards.map(myCard),
         h('a', { class: 'btn', href: '#/board/2027-04-18' }, '🗂️ Open the board')),
       h('div', { class: 'side-col' },
+        jobsPanel,
         h('section', { class: 'panel pink' }, h('h2', {}, 'Waiting for you'),
           incoming.length ? incoming.map((t) => request(t, 'in')) : h('p', { class: 'empty-note' }, 'No trade requests right now. 🎨')),
         outgoing.length ? h('section', { class: 'panel blue' }, h('h2', {}, 'Requests you sent'), outgoing.map((t) => request(t, 'out'))) : null,
@@ -593,6 +598,7 @@ async function refresh() {
   api.track?.(route.name);
   if (route.name === 'board') await renderBoard(route.day);
   else if (route.name === 'admin') await renderAdmin(route.day, { me, refresh });
+  else if (route.name === 'committee') await renderCommittee({ me, refresh });
   else await renderMine();
 }
 window.addEventListener('hashchange', refresh);

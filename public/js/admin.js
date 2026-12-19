@@ -4,6 +4,7 @@
 import { api } from './api.js';
 import { h, whenLabel, dayLabel } from './util.js';
 import { modal, toast, splat } from './ui.js';
+import { committeeSay, COMMITTEE_ICON } from './committee.js';
 import { writeXlsx, readSpreadsheet, downloadBlob, excelDay, excelTime } from './xlsx.js';
 import { FAMILY_FIELDS } from './mock-admin.js';
 
@@ -61,7 +62,7 @@ async function run(fn, { undo = true } = {}) {
  * A form in a <dialog>. build() returns the fields; submit(form) returns a promise.
  * If submit throws, its one-sentence reason shows inside the dialog and the form stays open.
  */
-function formDialog({ icon, title, intro, build, submitLabel, submit, wide = false }) {
+export function formDialog({ icon, title, intro, build, submitLabel, submit, wide = false }) {
   return new Promise((resolve) => {
     const err = h('p', { class: 'form-error', role: 'alert' });
     const form = h('form', { class: 'admin-form', novalidate: true },
@@ -83,10 +84,10 @@ function formDialog({ icon, title, intro, build, submitLabel, submit, wide = fal
     form.querySelector('input,select')?.focus();
   });
 }
-const field = (label, input, hint) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), input, hint && h('small', {}, hint));
-const val = (form, name) => form.elements[name]?.value?.trim() ?? '';
+export const field = (label, input, hint) => h('label', { class: 'field' }, h('span', { class: 'field-label' }, label), input, hint && h('small', {}, hint));
+export const val = (form, name) => form.elements[name]?.value?.trim() ?? '';
 
-function iconPicker(name, icons, current) {
+export function iconPicker(name, icons, current) {
   const box = h('div', { class: 'icon-pick', role: 'radiogroup', 'aria-label': 'Icon' });
   const chosen = current || icons[0];
   for (const ic of icons) {
@@ -688,10 +689,10 @@ async function activity() {
       case 'template_apply': return `used the template “${d.name}”`;
       case 'publish': return 'published the draft';
       case 'undo': return `undid: ${d.what}`;
-      default: return a.action.replace(/_/g, ' ');
+      default: return committeeSay(a) || a.action.replace(/_/g, ' ');
     }
   };
   return h('section', { class: 'panel' }, h('ul', { class: 'log' }, list.map((a) => h('li', {},
-    h('span', { class: 'log-when' }, whenLabel(a.at)), h('span', { 'aria-hidden': 'true' }, ACT_ICON[a.action] || '•'), h('span', {}, h('b', {}, a.who), ' ', say(a))))));
+    h('span', { class: 'log-when' }, whenLabel(a.at)), h('span', { 'aria-hidden': 'true' }, ACT_ICON[a.action] || COMMITTEE_ICON[a.action] || '•'), h('span', {}, h('b', {}, a.who), ' ', say(a))))));
 }
 

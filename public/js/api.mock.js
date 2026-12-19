@@ -6,6 +6,7 @@ import { buildDemoState, OWNER_EMAIL } from './seed-demo.js';
 import { checkDrop, checkMoves, indexState, inLockWindow, placementCheck, swapCheck } from './rules.js';
 import { dayKey, shiftWhen } from './util.js';
 import { makeAdmin, ROLE_LABEL } from './mock-admin.js';
+import { makeCommittee } from './mock-committee.js';
 
 const KEY = 'mad-demo-v2'; // v2: admin side (sign-ins, templates, exports)
 let freshSeed = false;
@@ -131,6 +132,8 @@ const admin = makeAdmin({
 });
 if (freshSeed) { admin.seedTemplates(); commit(false); }
 if (!state.placeSigs) { state.placeSigs = placementSigs(state); commit(false); }
+const committee = makeCommittee({ S: () => state, commit, audit, viewer, nid, now, ApiError, clone });
+if (!state.committee) { committee.ensure(); commit(false); } // older saved demos predate the Committee board
 
 /** Did this move go through a lock (72-hour window or a locked shift)? Then the coordinator owes the family a heads-up. */
 function lockedSlot(slotId) {
@@ -142,6 +145,7 @@ function lockedSlot(slotId) {
 export const api = {
   kind: 'mock',
   admin,
+  committee,
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
   // --- Auth / session -----------------------------------------------------
