@@ -10,6 +10,7 @@ import { api } from './api.js';
 import { h, dayKey, dayLabel, shiftWhen, timeRange, whenLabel } from './util.js';
 import { modal, toast, splat } from './ui.js';
 import { snakeBoard } from './snake.js';
+import { renderAdmin, tellFamilies } from './admin.js';
 
 const $ = (sel) => document.querySelector(sel);
 const ui = {
@@ -27,7 +28,7 @@ const CLOCK_PRESETS = [
   { iso: '2027-04-15T21:00:00-07:00', label: 'Apr 15, 9 pm · weekend locked' },
   { iso: '2027-04-18T11:15:00-07:00', label: 'Apr 18, 11:15 am · event day' },
 ];
-const isAdmin = () => ['admin', 'owner'].includes(me?.role);
+const isAdmin = () => !!me?.canAdmin;
 const dayOfShift = (sh) => (sh.type === 'extra' ? 'extras' : dayKey(sh.start));
 
 // ================================================================ shell
@@ -40,7 +41,8 @@ function renderDemoBar() {
     h('span', {}, 'Pretend families. Nothing here is real.'),
     h('label', {}, 'View as',
       h('select', { 'aria-label': 'View as', onchange: (e) => { stopPlacing(); api.demo.viewAs(Number(e.target.value)); refresh(); } },
-        viewers.map((v) => h('option', { value: v.id, selected: v.id === me.user.id }, v.label)))),
+        ['Team', 'Parents'].map((g) => h('optgroup', { label: g === 'Team' ? 'Coordinators' : 'Parents (each signs in on their own)' },
+          viewers.filter((v) => v.group === g).map((v) => h('option', { value: v.id, selected: v.id === me.user.id }, v.label)))))),
     h('label', {}, 'Clock',
       h('select', { 'aria-label': 'Demo clock', onchange: (e) => { stopPlacing(); api.demo.setClock(e.target.value); refresh(); } },
         CLOCK_PRESETS.map((p) => h('option', { value: p.iso, selected: p.iso === clockNow }, p.label)))),
@@ -63,13 +65,15 @@ async function renderHeader(route) {
       h('span', { class: 'mark', 'aria-hidden': 'true' }, '✳'), h('span', {}, 'messy', h('br'), 'art day.', h('small', {}, 'shift board'))),
     h('nav', { class: 'nav', 'aria-label': 'Main' },
       me.family && link('#/mine', 'My shifts', '🃏', route.name === 'mine'),
-      link(`#/board/${route.day || '2027-04-18'}`, 'The board', '🗂️', route.name === 'board'),
+      link(`#/board/${route.name === 'board' && route.day ? route.day : '2027-04-18'}`, 'The board', '🗂️', route.name === 'board'),
+      isAdmin() && h('a', { href: '#/admin', 'aria-current': route.name === 'admin' ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, '🧭'), 'Admin',
+        me.reminders ? h('span', { class: 'count-dot', 'aria-label': `${me.reminders} families to tell` }, me.reminders) : null),
     ),
     me.family && h('button', { class: 'bell', type: 'button', 'aria-label': `${unread} new alerts`, onclick: () => { location.hash = '#/mine'; } },
       '🔔', unread ? h('span', { class: 'count' }, unread) : null),
     h('div', { class: 'who' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, me.family ? me.family.icon : me.role === 'owner' ? '🗝️' : '🧭'),
-      h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : 'COORDINATOR') : null)),
+      h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null)),
   );
 }
 
@@ -81,7 +85,8 @@ function sessionBadge(session) {
 
 function stripCard(card) {
   const f = card.family;
-  const canPick = !card.lockedReason && (card.isMine || isAdmin());
+  // Coordinators can pick up any card, locked ones too (an override; they're reminded to tell the family).
+  const canPick = isAdmin() || (!card.lockedReason && card.isMine);
   const cls = ['strip', card.isMine && 'mine', card.openToTrade && 'tradeable', card.lockedReason && 'closed',
     (card.pendingIn || card.pendingOut) && 'pending', canPick && 'pickable'].filter(Boolean).join(' ');
   const status = card.lockedReason ? '🔒' : card.openToTrade ? '⇄' : '🔒';
@@ -273,6 +278,9 @@ async function dropOn(el) {
       ui.lastMovedCardId = p.cardId;
       stopPlacing();
       toast(r.message, { action: undo ? { label: '↩ Undo', run: () => act(() => (isAdmin() ? api.adminMove(undo.cardId, undo.slotId) : api.move(undo.cardId, undo.slotId)), 'Undone. Your card is back.') } : null, ms: 10000 });
+      await refresh();
+      if (r.tell?.length) { await tellFamilies(r.tell); refresh(); }
+      return;
     } catch (e) { stopPlacing(); toast(e.message, { bad: true }); }
     refresh();
     return;
@@ -323,6 +331,16 @@ async function confirmDropsRequests(cardId) {
 }
 
 async function adminConfirm(cardId, slotId) {
+  const held = board.cardById.get(cardId);
+  const target = board.cardBySlot.get(slotId);
+  const lockedTarget = target ? !!target.lockedReason : isLockedSlot(slotId);
+  if (held?.lockedReason || lockedTarget) {
+    const ok = await modal({ icon: '🔓', title: 'Override the lock?', body: [
+      h('p', {}, 'This shift starts within 72 hours, so families can’t change it any more. You can.'),
+      h('p', {}, 'They may not look at the app this close to the day, so you’ll be reminded to call or text them.')],
+    actions: [{ label: '🔓 Override and move', value: true }, { label: 'Cancel', value: false }] });
+    if (!ok) return false;
+  }
   const warning = await api.adminWarning(cardId, slotId);
   if (!warning) return true;
   return modal({ icon: '⚠️', title: 'A parent couldn’t do this', body: [h('p', {}, warning), h('p', {}, 'You’re the coordinator, so you can do it anyway.')],
@@ -333,9 +351,23 @@ async function adminFilledDrop(p, target) {
   const choice = await modal({ icon: '🧭', title: `This spot belongs to the ${target.family.displayName}`, body: [h('p', {}, 'Swap the two cards, or send theirs back to their tray? They’ll be told either way.')],
     actions: [{ label: '⇄ Swap', value: 'swap', kind: 'green' }, { label: 'Send theirs to their tray', value: 'bump' }, { label: 'Cancel', value: null }] });
   if (!choice) return;
-  try { const r = await api.adminMove(p.cardId, target.slotId, choice); ui.lastMovedCardId = p.cardId; stopPlacing(); toast(r.message); }
-  catch (e) { toast(e.message, { bad: true }); }
+  try {
+    const r = await api.adminMove(p.cardId, target.slotId, choice); ui.lastMovedCardId = p.cardId; stopPlacing(); toast(r.message);
+    await refresh();
+    if (r.tell?.length) { await tellFamilies(r.tell); refresh(); }
+    return;
+  } catch (e) { toast(e.message, { bad: true }); }
   refresh();
+}
+
+/** An empty slot is locked if any card on the same shift says so, or the shift starts within the lock window. */
+function isLockedSlot(slotId) {
+  const sl = board.slotById.get(slotId);
+  const sh = sl && board.shiftById.get(sl.shiftId);
+  if (!sh) return false;
+  if (sh.locked) return true;
+  if (sh.flexible) return false;
+  return new Date(me.now).getTime() >= new Date(sh.start).getTime() - me.settings.lock_hours * 3600e3;
 }
 
 function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
@@ -347,7 +379,7 @@ function cardDesc(card) {
 }
 function pickFromBoard(el) {
   const card = board.cardById.get(Number(el.dataset.card));
-  if (!card || card.lockedReason || !(card.isMine || isAdmin())) return false;
+  if (!card || !(isAdmin() || (card.isMine && !card.lockedReason))) return false;
   startPlacing(card, { desc: `${isAdmin() && !card.isMine ? `${card.family.displayName}: ` : ''}${cardDesc(card)}` });
   return true;
 }
@@ -449,7 +481,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.placi
 
 // ================================================================ my shifts
 async function renderMine() {
-  if (!me.family) { location.hash = '#/board/2027-04-18'; return; }
+  if (!me.family) { location.hash = me.canAdmin ? '#/admin' : '#/board/2027-04-18'; return; }
   const [cards, incoming, outgoing] = await Promise.all([api.myCards(), api.trades('in'), api.trades('out')]);
   const placed = cards.filter((c) => c.slotId != null).length;
   const descOf = (c) => (c.shift ? `${shiftWhen(c.shift)}, ${c.station.name}` : 'a card from your tray');
@@ -510,10 +542,20 @@ async function renderMine() {
   if (unread.length) api.markRead(unread.map((n) => n.id));
 
   const app = $('#app');
+  const myAck = me.acks.find((a) => a.isMe);
+  const others = me.acks.filter((a) => !a.isMe);
+  const ackBox = h('section', { class: `ack ${myAck?.ackAt ? 'done' : ''}` },
+    myAck?.ackAt
+      ? [h('span', { class: 'ack-icon', 'aria-hidden': 'true' }, '✅'), h('div', {}, h('b', {}, `Thanks, ${me.user.name.split(' ')[0]}! You checked off your shifts.`),
+        others.length ? h('small', {}, others.map((o) => (o.ackAt ? `${o.name.split(' ')[0]} has too ✓` : `Still waiting on ${o.name.split(' ')[0]}: they check off with their own email.`)).join(' ')) : null)]
+      : [h('span', { class: 'ack-icon', 'aria-hidden': 'true' }, '👋'), h('div', {}, h('b', {}, `${me.user.name.split(' ')[0]}, have you seen your family’s shifts?`),
+        h('small', {}, others.length ? `Each parent checks off with their own email, so the coordinator knows you’ve ${others.length === 1 ? 'both' : 'all'} seen them.` : 'Tap to let the coordinator know you’ve seen them.')),
+        h('button', { class: 'btn green', type: 'button', onclick: async (e) => { await api.acknowledge(); splat(e.currentTarget, 'var(--green)'); toast('Checked off. Thank you!'); refresh(); } }, '✓ I’ve seen our shifts')]);
   app.replaceChildren(
     h('div', { class: 'page-title' }, h('div', {},
       h('p', { class: 'eyebrow' }, 'Messy Art Day 2027 · Sun 4/18'),
       h('h1', { class: 'big-hello' }, 'Hi, ', h('span', { class: 'messy' }, me.family.displayName.replace(' family', '')), ' family!'))),
+    ackBox,
     h('div', { class: 'grid2' },
       h('section', { class: 'panel' },
         h('h2', {}, 'Your shifts'),
@@ -548,7 +590,9 @@ async function refresh() {
   if (route.name !== 'board' && ui.placing) stopPlacing();
   renderDemoBar();
   await renderHeader(route);
+  api.track?.(route.name);
   if (route.name === 'board') await renderBoard(route.day);
+  else if (route.name === 'admin') await renderAdmin(route.day, { me, refresh });
   else await renderMine();
 }
 window.addEventListener('hashchange', refresh);

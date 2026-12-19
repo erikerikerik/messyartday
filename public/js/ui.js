@@ -39,6 +39,8 @@ export function toast(text, { bad = false, action = null, ms = 6000 } = {}) {
     t.append(h('button', { class: 'btn small', type: 'button', onclick: () => { t.remove(); action.run(); } }, action.label));
   }
   const box = document.querySelector('#toasts');
+  // Only the newest Undo stays: an older one couldn't be undone safely any more.
+  if (action) for (const old of box.querySelectorAll('.toast')) if (old.querySelector('button')) old.remove();
   box.append(t);
   while (box.children.length > 2) box.firstElementChild.remove(); // newest two only
   setTimeout(() => t.remove(), ms);

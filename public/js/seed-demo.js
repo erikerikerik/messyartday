@@ -120,9 +120,32 @@ export function buildDemoState() {
     }
   }
 
+  // A co-admin helper (no family of their own in the demo).
+  users.push({ id: id(), familyId: null, email: 'helper@example.com', name: 'MAD Helper (demo)', phone: '', role: 'coadmin' });
+
+  // Sign-in history: most parents signed in after the board opened (Mar 1); about half
+  // checked off "I've seen our shifts". Each parent email counts on its own.
+  const signins = [], acks = {};
+  const rng2 = mulberry32(DEMO_SEED + 1); // its own stream, so the board stays exactly as before
+  const t0 = Date.parse('2027-03-01T19:30:00-08:00'), t1 = Date.parse('2027-03-15T09:30:00-07:00');
+  for (const u of users.filter((x) => x.role === 'parent')) {
+    if (u.familyId === families.find((f) => f.animal === 'Otter').id) continue; // the default viewer starts fresh
+    if (rng2() < 0.28) continue;
+    const visits = 1 + Math.floor(rng2() * 3);
+    for (let k = 0; k < visits; k++) {
+      const at = new Date(t0 + rng2() * (t1 - t0)).toISOString();
+      signins.push({ id: id(), userId: u.id, email: u.email, at, kind: 'sign_in', page: '' });
+      signins.push({ id: id(), userId: u.id, email: u.email, at, kind: 'view', page: 'mine' });
+    }
+    if (rng2() < 0.62) acks[u.id] = new Date(t0 + rng2() * (t1 - t0)).toISOString();
+  }
+  signins.sort((a, b) => b.at.localeCompare(a.at));
+
   const state = {
     v: 1, settings, areas, shifts, stations, slots, families, users, cards, preferences,
     trades: [], audit: [], notifications: [],
+    signins, acks, reminders: [], templates: [], exports: [],
+    season: { year: 2027, eventDay: '2027-04-18' },
     draft: { seed: DEMO_SEED, summary: draft.summary, publishedAt: '2027-03-01T19:00:00-08:00' },
     demo: { viewerUserId: null, now: '2027-03-15T10:00:00-07:00' },
     nextId,

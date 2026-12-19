@@ -5,8 +5,10 @@
 import { buildDemoState, OWNER_EMAIL } from './seed-demo.js';
 import { checkDrop, checkMoves, indexState, inLockWindow, placementCheck, swapCheck } from './rules.js';
 import { dayKey, shiftWhen } from './util.js';
+import { makeAdmin, ROLE_LABEL } from './mock-admin.js';
 
-const KEY = 'mad-demo-v1';
+const KEY = 'mad-demo-v2'; // v2: admin side (sign-ins, templates, exports)
+let freshSeed = false;
 let state = load();
 const listeners = new Set();
 
@@ -16,6 +18,7 @@ function load() {
     if (raw) return JSON.parse(raw);
   } catch { /* fall through to a fresh seed */ }
   const s = buildDemoState();
+  freshSeed = true;
   localStorage.setItem(KEY, JSON.stringify(s));
   return s;
 }
@@ -34,12 +37,13 @@ class ApiError extends Error {
 const clone = (x) => structuredClone(x);
 const now = () => state.demo.now;
 const viewer = () => state.users.find((u) => u.id === state.demo.viewerUserId);
-const isAdmin = () => ['admin', 'owner'].includes(viewer()?.role);
+const isAdmin = () => ['admin', 'coadmin', 'owner'].includes(viewer()?.role);
 const famName = (id) => state.families.find((f) => f.id === id)?.displayName;
 const nid = () => state.nextId++;
 
 function audit(action, details) {
-  state.audit.unshift({ id: nid(), at: new Date(now()).toISOString(), userId: viewer()?.id ?? null, action, ...details });
+  state.audit.unshift({ id: nid(), v: state.v + 1, at: new Date(now()).toISOString(), userId: viewer()?.id ?? null, action, ...details });
+  state.audit.length = Math.min(state.audit.length, 1000);
 }
 function notify(familyId, kind, body, link = '#/mine') {
   if (familyId == null) return;
@@ -85,8 +89,21 @@ function ownCard(cardId) {
   return card;
 }
 
+const admin = makeAdmin({
+  S: () => state, replace: (s) => { state = s; }, commit, audit, notify, viewer, nid, now, ApiError, clone,
+});
+if (freshSeed) { admin.seedTemplates(); commit(false); }
+
+/** Did this move go through a lock (72-hour window or a locked shift)? Then the coordinator owes the family a heads-up. */
+function lockedSlot(slotId) {
+  if (slotId == null) return false;
+  const sl = state.slots.find((x) => x.id === slotId);
+  return inLockWindow(state.shifts.find((x) => x.id === sl.shiftId), now(), state.settings);
+}
+
 export const api = {
   kind: 'mock',
+  admin,
   onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
 
   // --- Auth / session -----------------------------------------------------
@@ -94,7 +111,13 @@ export const api = {
     expireTrades();
     const u = viewer();
     const fam = state.families.find((f) => f.id === u.familyId) || null;
-    return clone({ user: u, family: fam, role: u.role, phase: state.settings.phase, now: now(), settings: state.settings, ownerEmail: OWNER_EMAIL });
+    const acks = fam ? fam.parents.map((p) => {
+      const pu = state.users.find((x) => x.email.toLowerCase() === p.email.toLowerCase());
+      return { name: p.name, email: p.email, isMe: pu?.id === u.id, ackAt: (pu && state.acks[pu.id]) || null };
+    }) : [];
+    return clone({ user: u, family: fam, role: u.role, roleLabel: ROLE_LABEL[u.role], canAdmin: isAdmin(), canFullAdmin: ['admin', 'owner'].includes(u.role),
+      phase: state.settings.phase, now: now(), settings: state.settings, ownerEmail: OWNER_EMAIL, acks, eventDay: state.season.eventDay,
+      reminders: isAdmin() ? state.reminders.filter((r) => !r.doneAt).length : 0 });
   },
 
   // --- Board ----------------------------------------------------------------
@@ -184,7 +207,7 @@ export const api = {
   async adminWarning(cardId, slotId) {
     const card = state.cards.find((c) => c.id === cardId);
     const other = state.cards.find((c) => c.slotId === slotId);
-    const opts = { now: now(), asAdmin: false, actorFamilyId: card.familyId };
+    const opts = { now: now(), asAdmin: false, actorFamilyId: card.familyId, forCoordinator: true };
     const r = other ? swapCheck(state, cardId, other.id, opts) : placementCheck(state, cardId, slotId, opts);
     return r.ok ? null : r.message;
   },
@@ -194,6 +217,7 @@ export const api = {
     const card = state.cards.find((c) => c.id === cardId);
     const other = state.cards.find((c) => c.slotId === slotId);
     const from = card.slotId;
+    const overrode = lockedSlot(from) || lockedSlot(slotId);
     if (other && onConflict === 'swap') {
       card.slotId = null; other.slotId = from; card.slotId = slotId;
       notify(other.familyId, 'admin_moved', `The coordinator moved your card to ${describeCard(other)}.`);
@@ -206,9 +230,14 @@ export const api = {
     for (const x of [card, other].filter(Boolean)) { x.version++; x.source = 'admin'; }
     if (card.familyId !== viewer().familyId) notify(card.familyId, 'admin_moved', `The coordinator moved your card to ${describeCard(card)}.`);
     supersede([card.id, other?.id].filter(Boolean));
-    audit('admin_move', { cardId, fromSlotId: from, toSlotId: slotId, details: { onConflict: other ? onConflict : null, otherCardId: other?.id } });
+    audit(overrode ? 'lock_override' : 'admin_move', { cardId, fromSlotId: from, toSlotId: slotId, details: { onConflict: other ? onConflict : null, otherCardId: other?.id } });
+    const tell = overrode ? [card, other].filter(Boolean).map((x) => x.familyId).filter((id, i, a) => a.indexOf(id) === i) : [];
+    for (const fid of tell) {
+      const c = [card, other].find((x) => x?.familyId === fid);
+      admin.addReminder(fid, c.slotId != null ? `Moved to ${describeCard(c)} (inside the lock window).` : 'A card went back to their tray (inside the lock window).');
+    }
     commit();
-    return { v: state.v, message: other ? (onConflict === 'swap' ? 'Swapped.' : `Moved. The ${famName(other.familyId)}’s card went back to their tray.`) : `Moved to ${describeCard(card)}`, undo: other ? null : { cardId, slotId: from } };
+    return { v: state.v, tell: tell.map((fid) => { const f = state.families.find((x) => x.id === fid); return { id: f.id, displayName: f.displayName, icon: f.icon, parents: f.parents, what: describeCard([card, other].find((x) => x?.familyId === fid)) }; }), message: other ? (onConflict === 'swap' ? 'Swapped.' : `Moved. The ${famName(other.familyId)}’s card went back to their tray.`) : `Moved to ${describeCard(card)}`, undo: other ? null : { cardId, slotId: from } };
   },
   async setOpen(cardId, open, note = '') {
     const card = ownCard(cardId);
@@ -303,6 +332,11 @@ export const api = {
     return { v: state.v };
   },
 
+  /** A page was looked at (for the coordinator's sign-in log). */
+  track(page) { admin.recordView(page); },
+  /** "I've seen our shifts", for the signed-in parent only. */
+  acknowledge() { return admin.acknowledge(); },
+
   // --- Notifications ----------------------------------------------------------
   async notifications() {
     const fam = viewer()?.familyId;
@@ -315,13 +349,20 @@ export const api = {
 
   // --- Demo-only controls (never in api.http.js) ---------------------------------
   demo: {
+    /** Everyone you can be in the demo: the team first, then every parent (each parent signs in on their own). */
     viewers() {
       const fams = new Map(state.families.map((f) => [f.id, f]));
-      return state.users
-        .filter((u) => u.role !== 'parent' || u.email.endsWith('@example.com') && !u.email.includes('b@'))
-        .map((u) => ({ id: u.id, role: u.role, label: u.role === 'owner' ? `${u.email} (root)` : u.role === 'admin' ? 'Coordinator (admin)' : `${fams.get(u.familyId).icon} ${fams.get(u.familyId).displayName}` }));
+      const order = { owner: 0, admin: 1, coadmin: 2, parent: 3 };
+      return state.users.slice().sort((a, b) => order[a.role] - order[b.role] || (fams.get(a.familyId)?.displayName || '').localeCompare(fams.get(b.familyId)?.displayName || '') || a.email.localeCompare(b.email))
+        .map((u) => {
+          const f = fams.get(u.familyId);
+          const label = u.role === 'owner' ? `🗝️ ${u.email} (root)`
+            : u.role !== 'parent' ? `🧭 ${u.name.replace(' (demo)', '')} · ${ROLE_LABEL[u.role].toLowerCase()}`
+              : `${f.icon} ${u.name.split(' ')[0]}, ${f.displayName}`;
+          return { id: u.id, role: u.role, group: u.role === 'parent' ? 'Parents' : 'Team', label };
+        });
     },
-    viewAs(userId) { state.demo.viewerUserId = userId; commit(false); },
+    viewAs(userId) { state.demo.viewerUserId = userId; admin.recordSignIn(userId); commit(false); },
     setClock(iso) { state.demo.now = iso; expireTrades(); commit(); },
     clock: () => state.demo.now,
     reset() { localStorage.removeItem(KEY); state = load(); commit(false); },

@@ -44,7 +44,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- 2026-12-18 21:02 PT · Claude (cloud): **admin side** (Erik's list): override locked spots with a notify-the-family reminder; sign-in log with per-email check-off; add/delete/template stations; add/delete families; import/export people + stations as an Excel workbook with a serial so the site can tell how stale a sheet is; owner (`admin@ecpckids.com`) assigns/revokes admin and co-admin.
+- (none)
 
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
@@ -67,9 +67,9 @@ Order matters. Each line is one shippable chunk.
 - [x] T1.7 My shifts + trade inbox: accept, move mine instead, decline, cancel (`06` §2, §5)
 - [ ] T1.8 "View as" switcher, demo clock presets, Reset demo, demo banner (`12`)
 - [ ] T1.9 Timeline scrubber: snapshot, staffed-of-needed, Now marker, Follow now (`06` §6)
-- [ ] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list)
+- [ ] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list). Import preview + activity log done 2026-12-18; draft re-run still to do
 - [ ] T1.11 Mobile/iPad pass: 360 px, 44 px targets, no drag-on-scroll (`06` mobile)
-- [ ] T1.13 Owner role: `admin@ecpckids.com` above admin; assigns/revokes the MAD admin; recovery path (demo simulates it in "View as")
+- [x] T1.13 Owner role: `admin@ecpckids.com` above admin; assigns/revokes the MAD admin; recovery path (demo simulates it in "View as")
 - [ ] T1.14 PIN sign-in screen (mocked in the demo), emailed-PIN wording
 - [ ] T1.15 Printables: per-station and per-shift sign-in sheets with Signature + Time-in columns (`07`)
 - [ ] T1.16 Season tools: archive, wipe, copy layout forward to next year
@@ -79,7 +79,16 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
-- 2026-12-19 20:40 PT · Claude (cloud): snake columns **deployed** to https://mad.silicalayer.ai (Cloudflare connector; uploaded mad.css and app.js, snake.js). Live files match commit 585af58 byte for byte. Live check: Setup crew 3 legs, Cleanup crew 4; the ↗ button brings the next leg to the top. Only console errors are the two zone-injected Cloudflare scripts (Next 0c).
+- 2026-12-18 21:25 PT · Claude (cloud): **admin side** (Erik's list, 8:55 pm). New "🧭 Admin" area (`js/admin.js` UI, `js/mock-admin.js` backend, `js/xlsx.js` spreadsheet) with Overview, Sign-ins, Stations, Families, Spreadsheet, Team and Activity pages.
+  - **Lock override:** admins can pick any card, 🔒 ones too; "Override the lock?" confirm, then a "Remember to tell the X family" card with call/text/email links. Each override adds a line to "Families to tell" (Overview + count dot on the Admin tab) until ticked off.
+  - **Sign-in log, per email:** every parent signs in and checks off ("I've seen our shifts") with their own email, so one parent can't sign off for both. Sign-ins page: meters, filter chips (never signed in / not checked off …), per-parent ✅/⬜ pills, "Copy these emails" button, recent sign-ins/page views.
+  - **Stations:** add/edit form asks name, location, icon, and per time row day, from–to, families needed (stepper), kind; quick-pick chips copy times other stations use. Delete with a confirm that says how many families get bumped to their tray (and tells them). Templates: save, apply (add or replace, dates shift with MAD day), delete.
+  - **Families:** search, add/edit (two parents with separate emails, child, AM/PM/both, shifts owed, notes), delete with confirm, templates.
+  - **Spreadsheet:** one .xlsx (Read me, Families, Stations, Board with a Signature column, Sign-ins). Each download gets a serial like `MAD-7KQ4-X9P2`; the site keeps a snapshot per serial, so on upload it says "the site has changed N times since", and previews a 3-way diff: new / changed in the sheet / changed in both (pick per field; default keeps the site) / gone. CSV works too. Every admin change has Undo.
+  - **Roles:** `admin@ecpckids.com` (root, hard-baked, can't be changed) assigns/revokes one **admin** and any number of **co-admins** (Team page). Co-admin = board moves + overrides, add/edit stations and families, download; not delete, upload or templates. Every refusal is one sentence.
+  - **Deviations:** blueprint 07 names SheetJS; npm's 0.18.5 has known CVEs and fixed builds are CDN-only, so we wrote a small .xlsx writer/reader instead (no deps). Demo storage key is now `mad-demo-v2` (old demo state resets once). `rules.js` gained `forCoordinator` (admin warnings skip phase/P1/P2/P5).
+  - Tests: `npm test` 4/4; e2e `flows`, `accept`, and new `tests/e2e/admin.cjs` (whole admin walk-through incl. export → re-upload → edited-sheet conflict, co-admin refusals, root role change, lock override) pass with no page errors; checked desktop and 390 px phone.
+- 2026-12-18 20:40 PT · Claude (cloud): snake columns **deployed** to https://mad.silicalayer.ai (Cloudflare connector; uploaded mad.css and app.js, snake.js). Live files match commit 585af58 byte for byte. Live check: Setup crew 3 legs, Cleanup crew 4; the ↗ button brings the next leg to the top. Only console errors are the two zone-injected Cloudflare scripts (Next 0c).
 - 2026-12-18 21:10 PT · Claude (cloud): **snake columns** (Erik's sketch, 8:20 pm). A tall station column now wraps into side-by-side legs no taller than the screen (`public/js/snake.js`, called from `renderBoard`). Each leg is tinted by time of day (sunrise yellow → peach → pink → lavender → dusk blue); a leg's bottom color is the next leg's top color. A hand-drawn arrow swoops from each leg's bottom up to the next leg's top; it and the "↗ More 10 am–1 pm" button scroll you up to the next leg (with an orange pulse on arrival). Split shifts say "…, continued". No one-card last legs. Re-snakes on window resize. Print hides the arrows. Tests: unit 4/4, e2e flows + accept, no errors; checked desktop, iPad landscape, Fri/Sun/Mon. Erik said more usability notes are coming.
 - 2026-12-18 17:20 PT · Claude (cloud): fixed the floating "✕ No thanks" button. Cause: the drag clone and the button both used the class `ghost` (`position: fixed`, `pointer-events: none`), so the button was pinned top-left and couldn't be clicked. The drag clone class is now `drag-ghost` (css, app.js, e2e test). Tests pass (unit 4/4, e2e flows, no errors); button checked in card on desktop and phone. Redeployed.
 - 2026-12-18 16:59 PT · Claude (cloud): **demo deployed (T1.12).** Via the Cloudflare connector: Worker `mad-demo` (static assets, SPA fallback, 12 files, commit fb69326), workers.dev on at https://mad-demo.erikerikerik.workers.dev, custom domain **https://mad.silicalayer.ai** attached (cert issued by Cloudflare). Domain list afterwards: silicalayer.ai and www.silicalayer.ai → `silicalayer-site` untouched; only mad.silicalayer.ai → `mad-demo` added. Not yet checked from a browser here (this cloud session's network can't reach the sites).
@@ -96,3 +105,13 @@ Order matters. Each line is one shippable chunk.
 ## Parked (not in scope unless Erik promotes it)
 - 2026-12-18 09:25 PT · Plan B backend: Google Apps Script web app with a Google Sheet as the database, as a third adapter (`api.gas.js`). Only if DreamHost falls through. Same UI.
 - 2026-12-18 09:25 PT · Single-iPad mode: the mock adapter on one iPad, added to the Home Screen, with Export/Import backup buttons. Works with zero backend.
+- 2026-12-18 21:25 PT · Coordinator ideas (answer to Erik's "what else?"), not built:
+  - Event-day check-in on the iPad: tap a card when the family arrives; no-shows go red with a "find a sub" button.
+  - Sub finder / message a shift: one tap emails or texts everyone on a shift or station ("we're short at Dino Splash").
+  - Shortage alerts: Overview flags stations under their minimum a week out.
+  - Lock or unlock a whole day by hand (rain day, moved event).
+  - Station leads: mark one family per station as lead; their name prints on the sheet.
+  - PIN reset and "resend invite" for a parent.
+  - Hours export for families who need volunteer-hour proof.
+  - Waitlist / extra helpers beyond shifts owed.
+  - Season archive and "copy this year forward" (is T1.16).

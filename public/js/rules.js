@@ -61,7 +61,9 @@ const MSG = {
 /**
  * Check a set of simultaneous moves: [{ cardId, toSlotId }] (toSlotId null = tray).
  * Every family's card set is evaluated AFTER all moves, as the swap check requires.
- * opts: { now, asAdmin, actorFamilyId, exemptTradeId }
+ * opts: { now, asAdmin, actorFamilyId, exemptTradeId, forCoordinator }
+ * forCoordinator: check only the rules that still matter when a coordinator overrides
+ * (overlap, cleanup card, one per spot), for the "a parent couldn't do this" warning.
  * Returns { ok: true } or { ok: false, code, message, cardId }.
  */
 export function checkMoves(state, moves, opts) {
@@ -87,7 +89,7 @@ export function checkMoves(state, moves, opts) {
     const fam = ix.family.get(card.familyId);
 
     if (!opts.asAdmin && !mine && opts.requireOwnership) return fail('NOT_YOURS', MSG.NOT_YOURS, card.id);
-    if (!opts.asAdmin && s.phase !== 'board_open' && !(s.phase === 'preferences' && s.assignment_mode === 'self_rounds')) {
+    if (!opts.asAdmin && !opts.forCoordinator && s.phase !== 'board_open' && !(s.phase === 'preferences' && s.assignment_mode === 'self_rounds')) {
       return fail('PHASE', MSG.PHASE, card.id);
     }
 
@@ -97,11 +99,11 @@ export function checkMoves(state, moves, opts) {
     const toStation = toSlot ? ix.station.get(toSlot.stationId) : null;
 
     // P1: lock window, on both the target and the card's current shift.
-    if (!opts.asAdmin && ((toShift && inLockWindow(toShift, opts.now, s)) || (fromShift && inLockWindow(fromShift, opts.now, s)))) {
+    if (!opts.asAdmin && !opts.forCoordinator && ((toShift && inLockWindow(toShift, opts.now, s)) || (fromShift && inLockWindow(fromShift, opts.now, s)))) {
       return fail('P1', MSG.P1, card.id);
     }
     // P2: admin-only stations.
-    if (!opts.asAdmin && toStation?.adminOnly) return fail('P2', MSG.P2(toStation), card.id);
+    if (!opts.asAdmin && !opts.forCoordinator && toStation?.adminOnly) return fail('P2', MSG.P2(toStation), card.id);
 
     // P3: overlap with the family's other cards, after all moves.
     if (toShift && !fam.canDouble) {
@@ -127,7 +129,7 @@ export function checkMoves(state, moves, opts) {
     }
 
     // P5: self-placement rounds.
-    if (!opts.asAdmin && s.assignment_mode === 'self_rounds' && card.slotId == null && toSlot) {
+    if (!opts.asAdmin && !opts.forCoordinator && s.assignment_mode === 'self_rounds' && card.slotId == null && toSlot) {
       const placed = state.cards.filter((c) => c.familyId === fam.id && after.get(c.id) != null).length;
       if (placed > s.self_round) return fail('P5', MSG.P5(s.self_round), card.id);
     }
