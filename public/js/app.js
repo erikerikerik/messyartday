@@ -9,6 +9,7 @@
 import { api } from './api.js';
 import { h, dayKey, dayLabel, shiftWhen, timeRange, whenLabel } from './util.js';
 import { modal, toast, splat } from './ui.js';
+import { snakeBoard } from './snake.js';
 
 const $ = (sel) => document.querySelector(sel);
 const ui = {
@@ -144,7 +145,7 @@ async function renderBoard(day) {
             h('span', { class: 'open-word' }, 'Open'), sl.note ? h('small', {}, sl.note) : null, h('span', { class: 'target-label', 'aria-hidden': 'true' }));
         }).filter(Boolean);
         if (!items.length) continue;
-        body.push(h('div', { class: 'shift-divider' }, sh.flexible ? 'Any time that week' : timeRange(sh.start, sh.end)), h('div', { class: 'slots' }, items));
+        body.push(h('div', { class: 'shift-divider', dataset: { start: sh.start, end: sh.end, flexible: sh.flexible ? '1' : '' } }, sh.flexible ? 'Any time that week' : timeRange(sh.start, sh.end)), h('div', { class: 'slots' }, items));
       }
       if (!body.length) return null;
       const countCls = filled === stSlots.length ? 'count full' : filled === 0 ? 'count short' : 'count';
@@ -173,6 +174,7 @@ async function renderBoard(day) {
     toolbar,
     boardEl,
   );
+  snakeBoard(boardEl);
   if (ui.placing) {
     await showTargets(boardEl);
     // Arriving from My shifts (or a phone): bring the first green spot into view.

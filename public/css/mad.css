@@ -78,8 +78,27 @@ main { max-width: 1600px; margin: auto; padding: 18px; }
 .area > h2 { font-size: 22px; padding: 2px 8px 10px; display: flex; align-items: center; gap: 8px; position: sticky; left: 0; }
 .area > h2 .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); }
 .area.yellow .dot { background: var(--yellow); } .area.green .dot { background: var(--green); } .area.blue .dot { background: var(--blue); } .area.purple .dot { background: var(--purple); }
-.racks { display: flex; gap: 10px; align-items: flex-start; }
-.rack { width: var(--col); flex: none; scroll-snap-align: start; }
+.racks { display: flex; gap: 20px; align-items: flex-start; }
+.rack { flex: none; scroll-snap-align: start; }
+.rack > .rack-head { min-width: var(--col); }
+/* Snake: a tall column wraps into legs; each leg is tinted by time of day. */
+.legs { display: flex; gap: 58px; align-items: flex-start; }
+.leg { position: relative; width: var(--col); padding: 2px 6px 10px; margin: 0 -6px; border-radius: 18px;
+  background: linear-gradient(180deg, var(--g-top, transparent), var(--g-bot, transparent)); scroll-margin-top: 120px; scroll-margin-left: 24px; }
+.leg.arrived { animation: arrive .9s ease-out; }
+@keyframes arrive { 0% { box-shadow: 0 0 0 0 var(--orange); } 40% { box-shadow: 0 0 0 6px var(--orange); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.shift-divider.cont { opacity: .8; font-style: italic; }
+.leg-next { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 12px; min-height: 44px;
+  font: inherit; font-weight: 900; font-size: 14px; color: var(--ink); background: var(--white); border: 2px dashed var(--ink); border-radius: 14px; cursor: pointer; }
+.leg-next:hover { background: var(--yellow); border-style: solid; }
+.leg-next span[aria-hidden] { font-size: 20px; }
+.leg-next .what { white-space: nowrap; font-size: 13px; }
+.swoosh { position: absolute; left: calc(100% + 4px); top: 8px; bottom: 8px; width: 50px; cursor: pointer; }
+.swoosh-line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.swoosh-line path, .swoosh-head path { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.swoosh-head { position: absolute; right: -14px; top: -2px; width: 24px; height: 24px; overflow: visible; }
+.swoosh:hover path { stroke: var(--orange); stroke-width: 4; }
+@media print { .leg-next, .swoosh { display: none; } .legs { gap: 12px; } }
 .rack-head { background: var(--white); border: 2px solid var(--ink); border-radius: 16px; padding: 8px 10px; margin-bottom: 8px; min-height: 76px;
   display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; }
 .rack-head .icon { font-size: 30px; grid-row: span 2; }
