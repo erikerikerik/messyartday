@@ -47,7 +47,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   // --- add a station
   await p.goto(`${BASE}/#/admin/stations`); await p.waitForTimeout(500);
   const before = await p.locator('.station-card').count();
-  await p.locator('button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
+  await p.locator('.admin-actions button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
   await p.fill('dialog[open] [name=name]', 'Bubble Wall');
   await p.selectOption('dialog[open] [name=area]', { label: 'Backyard' });
   await p.locator('dialog[open] .icon-opt', { hasText: '🫧' }).click();
@@ -57,7 +57,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   await dlgButton(/Add station/).click(); await p.waitForTimeout(500);
   log('add station:', await toast(), '| cards', before, '->', await p.locator('.station-card').count());
   // a refusal stays in the dialog, one sentence
-  await p.locator('button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
+  await p.locator('.admin-actions button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
   await dlgButton(/Add station/).click(); await p.waitForTimeout(200);
   log('empty form says:', await p.locator('dialog[open] .form-error').textContent());
   await dlgButton(/Cancel/).click();
@@ -82,7 +82,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
 
   // --- add a family, then delete it
   await p.goto(`${BASE}/#/admin/families`); await p.waitForTimeout(400);
-  await p.locator('button', { hasText: 'Add a family' }).click(); await p.waitForTimeout(300);
+  await p.locator('.admin-actions button', { hasText: 'Add a family' }).click(); await p.waitForTimeout(300);
   await p.fill('dialog[open] [name=name]', 'Narwhal family');
   await p.fill('dialog[open] [name=child]', 'Pickle');
   await p.locator('dialog[open] .seg-opt', { hasText: 'PM' }).first().click();
@@ -186,7 +186,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   // --- phone width
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto(`${BASE}/#/admin/stations`); await p.waitForTimeout(400);
-  await p.locator('button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
+  await p.locator('.admin-actions button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
   await p.screenshot({ path: out('admin-phone-form.png') });
   const wide = await p.evaluate(() => document.documentElement.scrollWidth);
   log('phone page width:', wide);

@@ -209,6 +209,12 @@ function meter(label, n, of, color) {
     h('span', { class: 'meter-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${pct}%` })));
 }
 
+// A big dashed "+" tile at the end of a grid: the obvious way to add one more.
+function addBox(label, onclick) {
+  return h('button', { class: 'add-box', type: 'button', 'aria-label': label, title: label, onclick },
+    h('span', { class: 'add-plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'add-label' }, label));
+}
+
 // ================================================================ stations
 async function stations() {
   const [lay, templates] = await Promise.all([api.admin.layout(), api.admin.templates()]);
@@ -226,12 +232,13 @@ async function stations() {
         s.notes && h('p', { class: 'station-notes' }, s.notes),
         h('div', { class: 'card-actions' },
           h('button', { class: 'btn small light', type: 'button', onclick: () => stationForm(lay, s) }, '✏️ Edit'),
-          h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => deleteStation(s) }, '🗑️ Delete'))))))),
+          h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => deleteStation(s) }, '🗑️ Delete')))),
+        addBox(`Add a station to ${a.name}`, () => stationForm(lay, null, a.name))))),
     templateList(templates.filter((t) => t.kind === 'stations'), 'stations', lay.eventDay),
   ];
 }
 
-function stationForm(lay, s = null) {
+function stationForm(lay, s = null, area = null) {
   const timesBox = h('div', { class: 'time-rows' });
   const addRow = (t = {}) => {
     const row = h('div', { class: 'time-row', dataset: { shift: t.shiftId || '' } },
@@ -248,7 +255,7 @@ function stationForm(lay, s = null) {
   (s?.times?.length ? s.times : [{}]).forEach(addRow);
   const quick = lay.shifts.filter((x) => !x.flexible);
   const areaSel = h('select', { name: 'area' },
-    lay.areas.map((a) => h('option', { value: a.name, selected: s ? s.location === a.name : false }, a.name)),
+    lay.areas.map((a) => h('option', { value: a.name, selected: s ? s.location === a.name : a.name === area }, a.name)),
     h('option', { value: '__new' }, '➕ A new location…'));
   const newArea = h('div', { class: 'new-area', hidden: true },
     field('New location name', h('input', { name: 'newArea', placeholder: 'e.g. Side Yard' })),
@@ -377,7 +384,8 @@ async function families() {
       f.notes && h('p', { class: 'station-notes' }, f.notes),
       h('div', { class: 'card-actions' },
         h('button', { class: 'btn small light', type: 'button', onclick: () => familyForm(f) }, '✏️ Edit'),
-        h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => deleteFamily(f) }, '🗑️ Delete'))))),
+        h('button', { class: 'btn small ghost danger', type: 'button', onclick: () => deleteFamily(f) }, '🗑️ Delete')))),
+      addBox('Add a family', () => familyForm())),
     templateList(templates.filter((t) => t.kind === 'families'), 'families'),
   ];
 }

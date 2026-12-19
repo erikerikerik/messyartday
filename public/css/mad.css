@@ -337,6 +337,10 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
 .area-block > h2 small { font-size: 13px; color: var(--muted); letter-spacing: 0; font-weight: 800; }
 .area-block .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); }
 .area-block.yellow .dot { background: var(--yellow); } .area-block.green .dot { background: var(--green); } .area-block.blue .dot { background: var(--blue); } .area-block.purple .dot { background: var(--purple); } .area-block.pink .dot { background: var(--pink); }
+.add-box { min-height: 180px; display: grid; place-content: center; justify-items: center; gap: 4px; background: var(--paper); border: 3px dashed var(--ink); border-radius: 20px; color: var(--ink); cursor: pointer; font: inherit; padding: 16px; transition: transform .12s, background .12s; }
+.add-box:hover, .add-box:focus-visible { background: var(--yellow); border-style: solid; transform: translateY(-2px); }
+.add-box .add-plus { font-size: 84px; line-height: .9; font-weight: 300; }
+.add-box .add-label { font-weight: 800; font-size: 15px; }
 .station-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .station-card { background: var(--white); border: 2px solid var(--ink); border-radius: 18px; padding: 12px; display: grid; gap: 8px; align-content: start; }
 .station-top { display: flex; gap: 10px; align-items: center; }
