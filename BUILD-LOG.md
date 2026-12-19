@@ -44,7 +44,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-_(nothing)_
+- 2026-12-18 21:02 PT · Claude (cloud): **admin side** (Erik's list): override locked spots with a notify-the-family reminder; sign-in log with per-email check-off; add/delete/template stations; add/delete families; import/export people + stations as an Excel workbook with a serial so the site can tell how stale a sheet is; owner (`admin@ecpckids.com`) assigns/revokes admin and co-admin.
 
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
