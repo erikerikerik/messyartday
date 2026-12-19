@@ -39,7 +39,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - 2026-12-18 10:30 PT · Erik confirmed: **AM / PM / AM-PM is the child's preschool class session** (school runs AM and PM; some kids attend both). Add `families.session ENUM('AM','PM','AM/PM')` to the data model and an import column (`Session`, `AM/PM`, `Class`). Shown on every card as a badge.
 - 2026-12-18 10:35 PT · Erik decided: **Feb 15 preferences date can move.** Order is: full demo → director approval → real app → preferences → draft → board. New dates TBD with the director.
 - 2026-12-18 11:05 PT · **Erik's Cloudflare permission:** Claude may sign in to Cloudflare to create **mad.silicalayer.ai** only: a new Worker `mad-demo` plus its custom domain. Do NOT touch anything else on silicalayer.ai (apex, `www`, the `silicalayer-site` Worker, other DNS records, zone settings). Do it at T1.12, not before.
-- ~~2026-12-19 10:51 PT · event photos?~~ **Answered 11:30 PT:** families signed release forms, photos OK on the live demo. Still unanswered: OK to show the ECPC logo (it stays as text for now).
+- ~~2026-12-19 10:51 PT · event photos?~~ **Answered 11:30 PT:** families signed release forms, photos OK on the live demo. Logo: Erik said not right now (2026-12-19), so it stays as text.
 - 2026-12-19 10:51 PT · Claude cloud asks: **Playful/Calm switch:** see the open questions at the bottom of `docs/scope-calm-mode.md`.
 - **Still open (non-blocking):** iPad's exact role on event day; DreamHost plan type.
 - ~~Still open (asked 2026-12-18 10:10 PT):** what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
