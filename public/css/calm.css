@@ -1,0 +1,98 @@
+/* Calm theme: plain, high contrast, no motion. Turned on by the Playful/Calm switch (js/theme.js).
+   At most 18 colors; tests/e2e/theme.cjs fails if a 19th shows up. Scope: docs/scope-calm-mode.md
+   Palette: #ffffff #f4f5f6 #1a1a1a #4f565d #c4c9ce | blue #1f5fbf #e7f0fb | green #1e6e31 #e6f4ea
+            amber #7a4f00 #fff4d6 | red #b3261e #fde7e5 | area stripes #b88a00 #3d8b3d #2f80c2 #6f55c9 #c2477a */
+
+/* ---- The switch (both themes) ---- */
+.theme-switch { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 10px; border: 2px solid var(--edge); border-radius: 99px;
+  background: var(--white); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.theme-switch .ts-track { position: relative; width: 38px; height: 22px; border-radius: 99px; border: 2px solid var(--ink); background: var(--yellow); flex: none; }
+.theme-switch .ts-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transition: left .15s; }
+.theme-switch[aria-checked="false"] .ts-knob { left: 18px; }
+.theme-switch[aria-checked="true"] .ts-calm, .theme-switch[aria-checked="false"] .ts-play { opacity: .55; font-weight: 700; }
+@media (max-width: 700px) { .theme-switch .ts-word-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .theme-switch { padding: 4px 8px; gap: 5px; } }
+/* Front page header: the switch needs room, so the duplicate "Come get messy" button goes first. */
+.nav-actions .btn { white-space: nowrap; }
+@media (max-width: 1320px) { .nav-actions .hide-sm { display: none !important; } }
+@media (max-width: 1100px) { .navlinks { gap: 14px; } }
+@media print { .theme-switch { display: none !important; } }
+
+@media screen {
+html[data-theme="calm"] {
+  --paper: #ffffff; --white: #ffffff; --ink: #1a1a1a; --dark: #1a1a1a; --muted: #4f565d; --line: #c4c9ce; --edge: #c4c9ce;
+  --orange: #1f5fbf; --yellow: #fff4d6; --blue: #e7f0fb; --green: #e6f4ea; --pink: #fde7e5; --purple: #e7f0fb;
+  --area-yellow: #f4f5f6; --area-green: #f4f5f6; --area-blue: #f4f5f6; --area-purple: #f4f5f6; --area-pink: #f4f5f6;
+  --shadow: none;
+  --x-18261dc4:#1a1a1ac4; --x-1f5a8a:#1f5fbf; --x-2256ad:#1f5fbf; --x-24292733:#c4c9ce;
+  --x-24302a30:#c4c9ce; --x-24302a40:#c4c9ce; --x-24302a55:#c4c9ce; --x-24302a80:#4f565d;
+  --x-24302a99:#4f565d; --x-262e2a22:#c4c9ce; --x-263e3460:#c4c9ce; --x-2e322719:#c4c9ce;
+  --x-3a3f3c:#1a1a1a; --x-3b423d:#1a1a1a; --x-3b82c4:#1f5fbf; --x-3cbce8:#1f5fbf;
+  --x-3e6b1d:#1e6e31; --x-42b9ec:#1f5fbf; --x-466329:#1e6e31; --x-52655c:#4f565d;
+  --x-5c625b:#4f565d; --x-5c9a2b:#1e6e31; --x-5fc3c9:#1f5fbf; --x-7a1f16:#b3261e;
+  --x-7aa7d8:#1f5fbf; --x-7b61d9:#1f5fbf; --x-8538ca:#1f5fbf; --x-8c1f0a:#b3261e;
+  --x-8f2416:#b3261e; --x-91ce45:#1e6e31; --x-999999:#4f565d; --x-a3361f:#b3261e;
+  --x-a77a46:#c4c9ce; --x-a9d34d:#1e6e31; --x-b3261e:#b3261e; --x-b4f2ff:#e7f0fb;
+  --x-b68550:#c4c9ce; --x-b8211b:#b3261e; --x-b8b2a4:#c4c9ce; --x-badd6799:#1e6e31;
+  --x-c79b63:#c4c9ce; --x-c9c9c0:#c4c9ce; --x-cfc9bd:#c4c9ce; --x-d0457a:#b3261e;
+  --x-d5d3c8:#c4c9ce; --x-d8c7ad:#c4c9ce; --x-d9c7a6:#c4c9ce; --x-d9e4dc:#f4f5f6;
+  --x-e0a526:#7a4f00; --x-e0f5fb:#e7f0fb; --x-e6ead9:#ffffff; --x-e9d9bd:#f4f5f6;
+  --x-ecebe4:#f4f5f6; --x-ed78b2:#b3261e; --x-eef0ea:#f4f5f6; --x-ef516f:#b3261e;
+  --x-f07a52:#b3261e; --x-f2efe6:#f4f5f6; --x-f3f0e6:#f4f5f6; --x-f68a38:#b3261e;
+  --x-f6b4a6:#fde7e5; --x-f6ecff:#e7f0fb; --x-f78cb5:#b3261e; --x-f7f3ea:#f4f5f6;
+  --x-fbd34c:#7a4f00; --x-fce4eb:#fde7e5; --x-ffb7d0:#fde7e5; --x-ffd1c9:#fde7e5;
+  --x-ffd6e0:#fde7e5; --x-ffd9d4:#fde7e5; --x-ffe1dc:#fde7e5; --x-ffe3ec:#fde7e5;
+  --x-fff3e9:#f4f5f6; --x-fff3f6:#fde7e5; --x-fff8f0:#f4f5f6; --x-fff9ebf7:#ffffff;
+  --x-fff9ebfa:#ffffff; --x-fffdf6:#ffffff; --x-fffdf680:#ffffff80; --x-ffffff:#ffffff;
+  --x-ffffff3d:#ffffff3d;
+}
+
+/* No motion, no tilt, no hard shadows, no outlined lettering. */
+html[data-theme="calm"] *, html[data-theme="calm"] *::before, html[data-theme="calm"] *::after {
+  animation: none !important; transition: none !important; box-shadow: none !important; text-shadow: none !important; -webkit-text-stroke: 0 !important; }
+html[data-theme="calm"] { scroll-behavior: auto; }
+html[data-theme="calm"] :is(.mark, .messy, .my-card, .strip, .strip .you, .tile, .btn, .hero-photo, .hero-note, .activity, .gallery-item, .about-photo, .sticker) { transform: none !important; }
+html[data-theme="calm"] :is(.btn, .tile, .gallery-item):hover { transform: none !important; }
+
+/* Plain type: system font, normal spacing, slightly larger body text. */
+html[data-theme="calm"] body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 17px; }
+html[data-theme="calm"] :is(h1, h2, h3) { letter-spacing: normal; line-height: 1.15; }
+html[data-theme="calm"] .hero h1 { font-size: clamp(48px, 7vw, 84px); }
+html[data-theme="calm"] .wordmark { letter-spacing: normal; }
+@media (max-width: 480px) { html[data-theme="calm"] .nav .wordmark { font-size: 17px; gap: 7px; } html[data-theme="calm"] .menu-toggle { font-size: 15px; } }
+
+/* Buttons: one clear blue for "do this", outlined for the rest. */
+html[data-theme="calm"] .btn { background: #1f5fbf; color: #ffffff; border-color: #1f5fbf; }
+html[data-theme="calm"] :is(.btn.light, .btn.ghost, .btn.secondary, .btn.pink) { background: #ffffff; color: #1f5fbf; border-color: #1f5fbf; }
+html[data-theme="calm"] .btn.green { background: #1e6e31; border-color: #1e6e31; color: #ffffff; }
+html[data-theme="calm"] .btn.danger { background: #b3261e; border-color: #b3261e; color: #ffffff; }
+html[data-theme="calm"] .btn.ghost.danger { background: #ffffff; color: #b3261e; }
+html[data-theme="calm"] :focus-visible { outline: 3px solid #1f5fbf !important; outline-offset: 3px; }
+
+/* Station areas: a colored stripe down the left instead of a tinted column. */
+/* (Board areas are wide bands that scroll sideways, so their stripe runs along the top.) */
+html[data-theme="calm"] .area.yellow { border-top: 6px solid #b88a00; } html[data-theme="calm"] .area-block.yellow { border-left: 6px solid #b88a00; }
+html[data-theme="calm"] .area.green { border-top: 6px solid #3d8b3d; } html[data-theme="calm"] .area-block.green { border-left: 6px solid #3d8b3d; }
+html[data-theme="calm"] .area.blue { border-top: 6px solid #2f80c2; } html[data-theme="calm"] .area-block.blue { border-left: 6px solid #2f80c2; }
+html[data-theme="calm"] .area.purple { border-top: 6px solid #6f55c9; } html[data-theme="calm"] .area-block.purple { border-left: 6px solid #6f55c9; }
+html[data-theme="calm"] .area.pink { border-top: 6px solid #c2477a; } html[data-theme="calm"] .area-block.pink { border-left: 6px solid #c2477a; }
+html[data-theme="calm"] .yellow > h2 .dot { background: #b88a00; } html[data-theme="calm"] .green > h2 .dot { background: #3d8b3d; }
+html[data-theme="calm"] .blue > h2 .dot { background: #2f80c2; } html[data-theme="calm"] .purple > h2 .dot { background: #6f55c9; }
+html[data-theme="calm"] .pink > h2 .dot { background: #c2477a; }
+html[data-theme="calm"] [style*="--g-top"] { background: none; }
+
+/* "Needs you": a thick blue outline and the words, instead of the wiggle. */
+html[data-theme="calm"] .needs { outline: 3px solid #1f5fbf; outline-offset: 2px; position: relative; }
+html[data-theme="calm"] .needs::after { content: "Needs you"; position: absolute; top: -12px; right: 14px; z-index: 1; background: #1f5fbf; color: #ffffff;
+  font-size: 12px; font-weight: 800; line-height: 1; padding: 4px 9px; border-radius: 99px; pointer-events: none; }
+html[data-theme="calm"] .strip.mine { border-color: #1f5fbf; }
+html[data-theme="calm"] .strip.held { outline: 3px solid #1f5fbf; }
+
+/* Decoration off. */
+html[data-theme="calm"] :is(.splat, .paint, .sprinkles, .sticker, #activity-fx, .play-chip, .effect-trigger) { display: none !important; }
+html[data-theme="calm"] :where(.art) { background: #f4f5f6; }
+html[data-theme="calm"] :where(.art)::before { display: none; }
+html[data-theme="calm"] .hero-photo, html[data-theme="calm"] .about-photo .art { border-radius: 16px; }
+html[data-theme="calm"] :is(.activity, .gallery-item, .metric, .info-card, .support-card, .modal, .about, .visit) { border-radius: 16px; }
+html[data-theme="calm"] .hero-note { background: #f4f5f6; margin-inline: 0; }
+html[data-theme="calm"] .theme-switch .ts-track { background: #ffffff; border-color: #1a1a1a; }
+}

@@ -48,7 +48,7 @@ export function toast(text, { bad = false, action = null, ms = 6000 } = {}) {
 
 /** A one-shot paint splat at an element (from the MAD website's effects). */
 export function splat(el, color = 'var(--orange)') {
-  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.theme === 'calm') return;
   const r = el.getBoundingClientRect();
   const s = h('span', { class: 'splat', 'aria-hidden': 'true', style: `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--splat:${color}` });
   document.body.append(s);

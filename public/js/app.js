@@ -13,6 +13,7 @@ import { snakeBoard } from './snake.js';
 import { renderAdmin, tellFamilies } from './admin.js';
 import { renderCommittee, myJobsSection } from './committee.js';
 import { getSession, markApplied, signOut } from './session.js';
+import { themeSwitch, isCalm } from './theme.js';
 
 const $ = (sel) => document.querySelector(sel);
 const ui = {
@@ -76,6 +77,7 @@ async function renderHeader(route) {
     ),
     me.family && h('button', { class: 'bell', type: 'button', 'aria-label': `${unread} new alerts`, onclick: () => { location.hash = '#/mine'; } },
       '🔔', unread ? h('span', { class: 'count' }, unread) : null),
+    themeSwitch(),
     h('div', { class: 'who' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, me.family ? me.family.icon : me.role === 'owner' ? '🗝️' : '🧭'),
       h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null),
@@ -436,7 +438,7 @@ function onPointerMove(e) {
     if (moved > 6) beginDrag(e); else return;
   }
   e.preventDefault();
-  drag.ghost.style.transform = `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) rotate(-3deg) scale(1.04)`;
+  drag.ghost.style.transform = `translate(${e.clientX - drag.offX}px, ${e.clientY - drag.offY}px) ${isCalm() ? '' : 'rotate(-3deg) '}scale(1.04)`;
   const under = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-slot],[data-card]');
   if (under !== drag.hover) { drag.hover?.classList.remove('hover'); drag.hover = under; under?.classList.add('hover'); }
   // Edge auto-scroll so a card can travel across the whole wide board.
@@ -455,7 +457,7 @@ async function beginDrag(e) {
   drag.ghost = drag.el.cloneNode(true);
   drag.ghost.classList.add('drag-ghost'); drag.ghost.removeAttribute('data-card');
   drag.ghost.style.width = `${r.width}px`;
-  drag.ghost.style.transform = `translate(${r.left}px, ${r.top}px) rotate(-3deg) scale(1.04)`;
+  drag.ghost.style.transform = `translate(${r.left}px, ${r.top}px) ${isCalm() ? '' : 'rotate(-3deg) '}scale(1.04)`;
   document.body.append(drag.ghost);
   document.body.classList.add('dragging');
   navigator.vibrate?.(15);

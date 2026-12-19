@@ -5,7 +5,8 @@
  document.body.append(canvas);
  const ctx=canvas.getContext('2d');
  if(!ctx)return;
- const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const mq=window.matchMedia('(prefers-reduced-motion: reduce)');
+ const reduced={get matches(){return mq.matches||document.documentElement.dataset.theme==='calm'}};
  let bursts=[],frame=0,width=0,height=0,pixelRatio=1;
  const rand=(a,b)=>a+Math.random()*(b-a);
  const clamp=(x,min=0,max=1)=>Math.max(min,Math.min(max,x));

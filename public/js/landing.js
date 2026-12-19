@@ -2,6 +2,9 @@
 // Demo rules: any email + any 6 digits signs in. Anything else is a wrong PIN.
 // The real app checks the PIN on the server (blueprint 09: rate limits, lockout).
 import { getSession, setSession, signOut } from './session.js';
+import { themeSwitch } from './theme.js';
+
+document.querySelector('.nav-actions')?.prepend(themeSwitch());
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -184,7 +187,7 @@ $$('[data-back]', signin).forEach((b) => b.addEventListener('click', () => { ale
 // ------------------------------------------------------------------ signed-in state on the front page
 function syncHeader() {
   const s = getSession();
-  $$('.signin-label').forEach((l) => { l.textContent = s ? 'Open the board' : 'Sign in'; });
+  $$('.signin-label').forEach((l) => { l.textContent = s ? 'Open the board' : 'Sign in'; l.dataset.short = s ? 'Board' : 'Sign in'; });
   $$('.signin-btn').forEach((b) => b.setAttribute('aria-label', s ? `Open the shift board (signed in as ${s.email})` : 'Sign in to the shift board'));
   let out = $('#front-signout');
   if (s && !out) {

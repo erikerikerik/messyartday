@@ -1,6 +1,6 @@
 # Scope: the Playful / Calm switch
 
-Status: **scoped, not built.** Asked by Erik on 2026-12-19. Waiting for his OK on the open questions at the bottom.
+Status: **built** 2026-12-19 11:50 PT (Erik: "Build the Calm switch"). The open questions were settled with the recommended answers; see the bottom.
 
 ## What Erik asked for
 An on/off switch at the top of the page.
@@ -68,11 +68,19 @@ About **1 to 1.5 days**: half a day for tokenizing the current colors, half a da
 - **Two looks to maintain.** Every new screen has to be checked in both. The color-audit test is the guard.
 - **Wiggle is doing a job.** The "seen our shifts" nudge and trade requests rely on motion today. Calm replaces it with the outline plus words, and families should still notice it. Worth checking with one or two real parents.
 
-## Open questions for Erik
-1. Labels: **Playful / Calm**, or **Fun / Plain**, or something else?
-2. Is the default OK: Playful, but Calm when the device already asks for reduced motion or more contrast?
-3. Should the coordinator be able to set the default for everyone (for example, Calm on the event-day iPad)?
-4. Keep the animal icons in Calm? (Recommended: yes.)
+## Open questions for Erik (settled at build time with the recommendations; Erik can still change any of them)
+1. Labels: **Playful / Calm**, or **Fun / Plain**, or something else? → Built as **Playful / Calm**.
+2. Is the default OK: Playful, but Calm when the device already asks for reduced motion or more contrast? → Built that way.
+3. Should the coordinator be able to set the default for everyone (for example, Calm on the event-day iPad)? → Not built; parked. On the iPad, flip the switch once and it stays.
+4. Keep the animal icons in Calm? (Recommended: yes.) → Kept.
 
 ## Parked, not part of this
 Dark mode, a text-size slider, a dyslexia-friendly font.
+
+## As built (2026-12-19 11:50 PT)
+- Every hard-coded color in `mad.css` and `landing.css` became a token (`--x-<hex>`), plus `--edge` for outline colors. Playful screenshots were pixel-identical before and after on six pages.
+- `css/calm.css` maps all tokens to the 18 colors and turns off motion, tilt, hard shadows and decoration. Board areas get the stripe along the **top** (they scroll sideways, so a left stripe can be hidden); admin area blocks get it on the left.
+- The switch is in the front-page header (before Sign in) and in the board header (before the family name). On phones it shows 🎨 plus the slider.
+- `tests/e2e/theme.cjs`: 8 screens in Calm, all within the 18 colors (8–16 used per screen), no animations, no contrast failures.
+- Not themed: the help pages (`/help/`) keep their own look.
+- Side fix: on phones the front-page header no longer pushes Menu off the edge when signed in (short "Board" label; Sign out lives on the board).

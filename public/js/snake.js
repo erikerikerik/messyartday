@@ -70,7 +70,7 @@ function swoosh() {
 }
 
 function jumpTo(leg) {
-  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.theme !== 'calm';
   leg.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start', inline: 'nearest' });
   leg.classList.remove('arrived'); void leg.offsetWidth; leg.classList.add('arrived');
 }
