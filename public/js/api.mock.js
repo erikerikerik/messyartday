@@ -128,6 +128,11 @@ function ownCard(cardId) {
 }
 
 const admin = makeAdmin({
+  checkSaved() {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!saved || saved.v !== state.v || saved.imports?.[0]?.id !== state.imports?.[0]?.id)
+      throw new ApiError('STALE', 'Another tab changed the board. Refresh before continuing.');
+  },
   S: () => state, replace: (s) => { state = s; }, commit, audit, notify, viewer, nid, now, ApiError, clone,
 });
 if (freshSeed) { admin.seedTemplates(); commit(false); }

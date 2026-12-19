@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { h, whenLabel } from './util.js';
 import { modal, toast } from './ui.js';
-import { formDialog, field, val, iconPicker, addBox } from './admin.js';
+import { downloadWorkbook, formDialog, field, val, iconPicker, addBox } from './admin.js';
 
 export const JOB_STATUS = {
   todo: { label: 'Not started', icon: '⬜' },
@@ -105,6 +105,7 @@ export async function renderCommittee(ctx) {
 
   const tools = h('div', { class: 'ctools' },
     acc.canAdd && h('button', { type: 'button', class: 'btn green', onclick: () => jobDialog(null, b) }, '＋ New job'),
+    acc.canAdd && h('button', { type: 'button', class: 'btn light', onclick: () => downloadWorkbook(rerender) }, '⬇️ Download Excel workbook'),
     h('button', { type: 'button', class: 'btn light', onclick: () => { ui.filter = 'roles'; rerender(); } }, '🪪 Roles & people'),
     acc.canInvite && h('button', { type: 'button', class: 'btn light', onclick: () => viewersDialog(b) }, `👀 Who can see this (${b.viewers.length})`));
 

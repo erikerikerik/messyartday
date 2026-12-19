@@ -534,3 +534,8 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
   .ctiles { grid-template-columns: repeat(2, 1fr); }
 }
 @media print { .ctools, .ccontrols, .ctiles button { display: none; } .cjob { break-inside: avoid; } }
+
+.upload-history ul { list-style: none; padding: 0; display: grid; gap: 10px; margin: 12px 0; }
+.upload-history li.panel { box-shadow: none; border-radius: 16px; padding: 14px; overflow-wrap: anywhere; }
+.upload-history li p { margin: 6px 0; }
+.upload-history summary { cursor: pointer; font-weight: 800; padding: 8px 0; }

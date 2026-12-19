@@ -17,3 +17,13 @@ Already have hosting? [Download the ZIP](https://github.com/erikerikerik/messyar
 To try the coordinator view, sign in with `coordinator@example.com` and `123456`. Playful is the initial look. Use the header switch to remember Calm on this browser.
 
 For maintainers of the original demo, see [DEPLOY.md](DEPLOY.md). The [production blueprint](docs/blueprint/) describes future work.
+
+## Spreadsheet recovery and committee review
+
+In the demo, sign in as `coordinator@example.com` with any six digits. Open **Spreadsheet** in the admin area to preview an XLSX workbook or CSV family roster. Convert older XLS files to XLSX first.
+
+- Applying changes saves a dated recovery point with the new board in a single browser storage write. If the save fails, the import is discarded.
+- **Upload history** lists the last 20 applied files and their counts. An admin or owner can undo up to three consecutive imports, newest first, even after a refresh. A later board edit locks recovery. Downloading another copy is fine.
+- The records and recovery points are local to this browser and installation. A demo reset or clearing site data removes them. Keep separate copies of important files.
+
+Coordinators can also download the full workbook from **Committee**. Filter **Committee jobs** by follow-up or due date, use **Committee families** to find the people to contact, and check **Committee roles** for vacant positions. These are review tabs. Only **Families** and **Stations** are imported. Changes in Google Sheets do not sync automatically.

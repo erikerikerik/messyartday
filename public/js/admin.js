@@ -1,6 +1,7 @@
 // Coordinator screens: #/admin/<page>. Visual first, one gesture plus one confirmation,
 // every refusal explained in one sentence. Talks only to api.js.
 
+import { committeeSheets } from './committee-sheets.js';
 import { api } from './api.js';
 import { h, whenLabel, dayLabel } from './util.js';
 import { modal, toast, splat } from './ui.js';
@@ -435,8 +436,34 @@ async function deleteFamily(f) {
 }
 
 // ================================================================ spreadsheet
+const uploadTime = iso => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium' });
+
+async function confirmRestore(entry) {
+  const ok = await modal({
+    icon: '↩️', title: 'Undo this upload?',
+    body: [h('p', {}, 'Return to the moment before ', h('b', {}, entry.file), ' was applied on ', uploadTime(entry.at), '?'),
+      h('p', {}, 'This reverses ' + entry.added + ' additions, ' + entry.updated + ' updates and ' + entry.removed + ' removals. Downloaded files stay unchanged.')],
+    actions: [{ label: 'Cancel', value: false, kind: 'light' }, { label: 'Undo upload', value: true, kind: 'green' }]
+  });
+  if (ok) await run(() => api.admin.restoreImport(entry.id));
+}
+
+function uploadHistory(entries) {
+  const row = e => h('li', { class: 'panel' },
+    h('b', {}, e.file),
+    h('p', {}, uploadTime(e.at) + ' · ' + e.by + (e.serial ? ' · ' + e.serial : '')),
+    h('p', {}, [e.added + ' added', e.updated + ' updated', e.removed + ' removed', e.skipped + ' skipped', e.failed + ' failed'].join(' · ')),
+    e.restoredAt ? h('strong', {}, 'Undone by ' + e.restoredBy + ' · ' + uploadTime(e.restoredAt))
+      : e.canRestore ? h('button', { type: 'button', class: 'btn light', onclick: () => confirmRestore(e) }, '↩ Undo upload')
+      : h('small', {}, me.canFullAdmin ? 'No direct undo available for this upload.' : 'Only the admin or owner can undo uploads.'));
+  return h('section', { class: 'panel upload-history' }, h('h2', {}, 'Upload history'),
+    h('p', { class: 'form-intro' }, 'This browser keeps the last 20 applied uploads. Undo up to three consecutive uploads, newest first. Later board edits lock recovery to protect newer work. Resetting the demo or clearing site data removes these backups.'),
+    entries.length ? h('ul', {}, row(entries[0])) : h('p', {}, 'No uploads applied yet.'),
+    entries.length > 1 && h('details', {}, h('summary', {}, 'Earlier uploads (' + (entries.length - 1) + ')'), h('ul', {}, entries.slice(1).map(row))));
+}
+
 async function sheet() {
-  const exportsList = await api.admin.exports();
+  const [exportsList, uploads] = await Promise.all([api.admin.exports(), api.admin.importHistory()]);
   const drop = h('label', { class: 'dropzone' },
     h('span', { class: 'big', 'aria-hidden': 'true' }, '📥'),
     h('b', {}, me.canFullAdmin ? 'Upload a spreadsheet' : 'Only the admin can upload'),
@@ -448,11 +475,12 @@ async function sheet() {
   return [
     h('div', { class: 'grid2' },
       h('section', { class: 'panel green' }, h('h2', {}, '⬇️ Download'),
-        h('p', {}, 'One Excel file with every family, station and spot, plus who has signed in. The Board tab has a Signature column, so it prints as a sign-in sheet too.'),
+        h('p', {}, 'One Excel workbook with families, stations, shifts, sign-ins and three filterable Committee tabs for jobs, family follow-up and role coverage. The Board tab has a Signature column, so it prints as a sign-in sheet too.'),
         h('p', { class: 'form-intro' }, 'Each download gets its own serial (like MAD-7KQ4-X9P2). When it comes back, the site knows what changed on the site since, and what changed in the sheet.'),
-        h('button', { class: 'btn', type: 'button', onclick: downloadWorkbook }, '⬇️ Download Excel workbook')),
+        h('button', { class: 'btn', type: 'button', onclick: () => downloadWorkbook() }, '⬇️ Download Excel workbook')),
       h('section', { class: 'panel yellow-ish' }, h('h2', {}, '⬆️ Upload'), drop,
-        h('p', { class: 'form-intro' }, 'Nothing changes until you’ve seen a preview and pressed Apply.'))),
+        h('p', { class: 'form-intro' }, 'Review the preview first. Apply automatically saves a dated backup in this browser.'))),
+    uploadHistory(uploads),
     h('section', { class: 'panel' }, h('h2', {}, '🧾 Spreadsheets handed out'),
       exportsList.length ? h('ul', { class: 'exports' }, exportsList.map((e) => h('li', {},
         h('span', { class: 'serial' }, e.serial),
@@ -464,12 +492,20 @@ async function sheet() {
   ];
 }
 
-async function downloadWorkbook() {
-  const d = await api.admin.exportData();
+export async function downloadWorkbook(refresh = rerender) {
+  try {
+    const [d, board] = await Promise.all([api.admin.exportData(), api.committee.board()]);
+    downloadBlob(buildWorkbook(d, board), `messy-art-day-${d.eventDay.slice(0, 4)}-${d.serial}.xlsx`);
+    toast(`Downloaded ${d.serial}. Share it only with coordinators. It contains contact details.`);
+    refresh();
+  } catch (error) { toast(error.message, { bad: true }); }
+}
+
+export function buildWorkbook(d, board) {
   const stamp = `Serial ${d.serial} · exported ${whenLabel(d.at)}${d.by ? ` by ${d.by}` : ''} · keep this row so the site can match the file`;
   const famHead = ['Site ID (don’t change)', 'Family', 'Icon', 'Child', 'Class (AM, PM, AM/PM)', 'Shifts owed', 'Parent 1', 'Parent 1 email', 'Parent 1 phone', 'Parent 2', 'Parent 2 email', 'Parent 2 phone', 'Notes', 'Shifts placed (info only)'];
   const stnHead = ['Site ID (don’t change)', 'Station', 'Icon', 'Location', 'Day (YYYY-MM-DD)', 'Start (24h, like 09:30)', 'End (24h)', 'Kind (setup, event, cleanup, extra)', 'Families needed', 'Coordinator assigns (yes or blank)', 'Notes'];
-  const blob = writeXlsx([
+  return writeXlsx([
     { name: 'Read me', widths: [24, 90], noteRows: [], rows: [
       ['Messy Art Day shift board', 'A copy of the board for people who like spreadsheets.'],
       [],
@@ -478,7 +514,8 @@ async function downloadWorkbook() {
       ['How to use it', '1. Edit the Families and Stations tabs. Add new rows at the bottom and leave “Site ID” blank for them.'],
       ['', '2. Keep the top row of each tab: it holds the serial, so the site knows which copy this is.'],
       ['', '3. Upload it on the Spreadsheet page. You’ll see every change first, including anything that also changed on the site since this file was made.'],
-      ['', '4. The Board and Sign-ins tabs are for reading and printing. Edits there aren’t imported (moves happen on the board).'],
+      ['', '4. Board, Sign-ins and Committee tabs are for review only. Make changes on the site.'],
+      ['', '5. Filter Committee jobs by Follow up. Find contact details in Committee families and vacant roles in Committee roles.'],
       ['', 'Contact details are private: share this file only with MAD coordinators.'],
     ] },
     { name: 'Families', headerRow: 1, noteRows: [0], widths: [10, 22, 6, 12, 10, 8, 20, 28, 16, 20, 28, 16, 30, 10],
@@ -491,10 +528,8 @@ async function downloadWorkbook() {
     { name: 'Sign-ins', headerRow: 1, noteRows: [0], widths: [22, 22, 30, 22, 22],
       rows: [[`${stamp} · info only`], ['Family', 'Parent', 'Email', 'Last signed in', 'Checked off their shifts'],
         ...d.signins.map((s) => [s.family, s.parent, s.email, s.lastSignIn ? whenLabel(s.lastSignIn) : 'never', s.ackAt ? whenLabel(s.ackAt) : 'not yet'])] },
+    ...committeeSheets(board, d.families, stamp),
   ]);
-  downloadBlob(blob, `messy-art-day-${d.eventDay.slice(0, 4)}-${d.serial}.xlsx`);
-  toast(`Downloaded ${d.serial}. Share it only with coordinators: it has contact details.`);
-  rerender();
 }
 
 // ---------------------------------------------------------------- reading an uploaded sheet
@@ -564,11 +599,18 @@ function readStations(rows) {
 
 async function importFile(file) {
   const box = $('#import-preview');
+  if (/\.xls$/i.test(file.name)) {
+    box.replaceChildren(h('p', { class: 'form-error' }, 'Save this older Excel file as .xlsx first, then upload that copy.'));
+    return;
+  }
   box.replaceChildren(h('p', { class: 'empty-note' }, `Reading ${file.name}…`));
   let sheets;
   try { sheets = await readSpreadsheet(file); } catch (e) { box.replaceChildren(h('p', { class: 'form-error' }, e.message)); return; }
   let serial = null;
   for (const s of sheets) for (const r of s.rows.slice(0, 12)) for (const c of r) { const m = String(c).match(/MAD-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}/); if (m && !serial) serial = m[0]; }
+  // Never treat an informational tab as a replacement roster, even if tabs were reordered.
+  sheets = sheets.filter(s => !/^committee (jobs|families|roles)$/i.test(s.name.trim()) &&
+    !String(s.rows[0]?.[0] || '').includes('· review only ·'));
   const famSheet = sheets.find((s) => /famil/i.test(s.name) && readFamilies(s.rows)) || sheets.find((s) => !/board|sign/i.test(s.name) && readFamilies(s.rows));
   const stnSheet = sheets.find((s) => /station/i.test(s.name) && readStations(s.rows)) || sheets.find((s) => s !== famSheet && !/board/i.test(s.name) && readStations(s.rows));
   const fams = famSheet ? readFamilies(famSheet.rows) : null;
@@ -578,7 +620,7 @@ async function importFile(file) {
     return;
   }
   let plan;
-  try { plan = await api.admin.planImport({ serial, families: fams, stations: stns }); } catch (e) { box.replaceChildren(h('p', { class: 'form-error' }, e.message)); return; }
+  try { plan = await api.admin.planImport({ serial, file: file.name, families: fams, stations: stns }); } catch (e) { box.replaceChildren(h('p', { class: 'form-error' }, e.message)); return; }
   renderPlan(box, plan, file.name, { fams: fams?.length, stns: stns?.length });
 }
 
@@ -691,6 +733,7 @@ async function activity() {
       case 'family_edit': return `changed the ${d.name}`;
       case 'family_delete': return `deleted the ${d.name}`;
       case 'export': return `downloaded spreadsheet ${d.serial}`;
+      case 'import_restore': return 'undid the upload of ' + d.file;
       case 'import': return `uploaded a spreadsheet: ${d.added} added, ${d.updated} updated, ${d.removed} removed`;
       case 'role_change': return `made ${d.email} ${d.to === 'parent' ? 'a parent again' : d.to}`;
       case 'ack_shifts': return 'checked off their shifts';

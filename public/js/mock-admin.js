@@ -62,6 +62,38 @@ export function makeAdmin(ctx) {
     undos.set(token, { v: S().v, snapshot: JSON.stringify(S()), label });
     return token;
   }
+  // Never include older snapshots, audit, sign-ins, exports or the demo clock.
+  const restoreKeys = ['areas', 'stations', 'shifts', 'slots', 'families', 'users', 'cards',
+    'preferences', 'trades', 'notifications', 'acks', 'ackResets', 'placeSigs', 'committee'];
+  const canRestore = id => !!id && S().recoveries?.[0]?.id === id && S().recoveryVersion === S().v;
+  function persistImport(previous) {
+    try { commit(); }
+    catch {
+      ctx.replace(previous);
+      throw new ApiError('SAVE', 'Nothing changed. This browser could not save the board and its backup. Check available storage.');
+    }
+  }
+  function recover(id) {
+    need(...FULL);
+    ctx.checkSaved?.();
+    if (!canRestore(id)) throw new ApiError('STALE', 'Only the latest unchanged import can be restored. Refresh to see the current history.');
+    const previous = S(), st = clone(previous);
+    const point = st.recoveries.shift(), entry = st.imports.find(e => e.id === id);
+    const logins = new Map(st.users.map(u => [u.id, u.lastLoginAt]));
+    const reads = new Map(st.notifications.map(n => [n.id, n.readAt]));
+    for (const key of restoreKeys) st[key] = point.before[key];
+    for (const u of st.users) if (logins.get(u.id)) u.lastLoginAt = logins.get(u.id);
+    for (const n of st.notifications) if (reads.get(n.id)) n.readAt = reads.get(n.id);
+    entry.restoredAt = new Date().toISOString();
+    entry.restoredBy = viewer().name;
+    st.recoveryVersion = st.v + 1;
+    ctx.replace(st);
+    audit('import_restore', { details: { file: entry.file, id } });
+    persistImport(previous);
+    plans.clear();
+    undos.clear();
+    return { message: 'Restored the board to just before ' + entry.file + '.' };
+  }
   const famName = (id) => S().families.find((f) => f.id === id)?.displayName;
 
   // ---------------------------------------------------------------- shared helpers
@@ -536,6 +568,7 @@ export function makeAdmin(ctx) {
 
     // ---------------------------------------------------------------- undo
     async undo(token) {
+      if (typeof token === 'string' && token.startsWith('import:')) return recover(token);
       need(...ANY);
       const u = undos.get(token);
       if (!u) throw new ApiError('GONE', 'That can’t be undone any more.');
@@ -651,6 +684,7 @@ export function makeAdmin(ctx) {
       const at = new Date(now()).toISOString();
       st.exports.unshift({ serial, at, v: st.v + 1, by: viewer()?.name, snapshot: snapshotNow() });
       st.exports.length = Math.min(st.exports.length, 12);
+      if (st.recoveryVersion === st.v) st.recoveryVersion++;
       audit('export', { details: { serial } });
       commit();
       const ix = indexState(st);
@@ -676,6 +710,11 @@ export function makeAdmin(ctx) {
         })),
       });
     },
+    async importHistory() {
+      need(...ANY);
+      return clone((S().imports || []).map(e => ({ ...e, canRestore: FULL.includes(role()) && canRestore(e.id) })));
+    },
+    async restoreImport(id) { return recover(id); },
     async exports() {
       need(...ANY);
       return clone(S().exports.map((e) => ({ serial: e.serial, at: e.at, by: e.by, ...behindSummary(e) })));
@@ -685,7 +724,7 @@ export function makeAdmin(ctx) {
      * With a known serial it's a three-way compare (sheet vs. export vs. now), so edits made on the
      * site after the export aren't undone by an old sheet.
      */
-    async planImport({ serial = null, families = null, stations = null }) {
+    async planImport({ serial = null, file = 'Spreadsheet', families = null, stations = null }) {
       need(...FULL);
       const st = S();
       const exp = serial ? exportById(serial) : null;
@@ -757,7 +796,7 @@ export function makeAdmin(ctx) {
         }
       }
       const planId = `p${nid()}`;
-      plans.set(planId, { items, v: st.v });
+      plans.set(planId, { items, v: st.v, serial, file: String(file).slice(0, 255) });
       const meta = exp
         ? { known: true, serial, exportedAt: exp.at, by: exp.by, ...behindSummary(exp) }
         : { known: false, serial };
@@ -766,46 +805,68 @@ export function makeAdmin(ctx) {
     /** decisions: { [itemKey]: { apply: bool, take: { field: 'sheet'|'site' } } } */
     async applyImport(planId, decisions) {
       need(...FULL);
-      const st = S();
+      ctx.checkSaved?.();
+      const previous = S();
       const plan = plans.get(planId);
       if (!plan) throw new ApiError('GONE', 'That import preview expired. Upload the file again.');
-      if (plan.v !== st.v) throw new ApiError('STALE', 'The site changed while you were looking at the preview. Upload the file again to see a fresh comparison.');
-      const undo = undoable('import');
-      const done = { added: 0, updated: 0, removed: 0, skipped: 0, errors: [] };
-      for (const it of plan.items) {
-        const d = decisions[it.key];
-        if (!d?.apply || it.op === 'problem') { done.skipped++; continue; }
-        try {
-          if (it.kind === 'family') {
-            if (it.op === 'remove') { const f = st.families.find((x) => x.id === it.id); if (f) { removeFamily(f); done.removed++; } continue; }
-            if (it.record) { const bad = validFamily(it.record); if (bad) throw new ApiError('INVALID', bad); addFamilyFromRecord(it.record); done.added++; continue; }
-            const f = st.families.find((x) => x.id === it.id);
-            const rec = famFlat(famRecord(f));
-            for (const [k, v] of Object.entries(it.changes)) rec[k] = v.to;
-            for (const [k, v] of Object.entries(it.conflicts)) if (d.take?.[k] === 'sheet') rec[k] = v.sheet;
-            const bad = validFamily(rec, f.id);
-            if (bad) throw new ApiError('INVALID', bad);
-            applyFamilyRecord(f, rec);
-            done.updated++;
-          } else {
-            if (it.op === 'remove') { const s = st.stations.find((x) => x.id === it.id); if (s) { removeStation(s, `${s.name} was removed from the board.`); done.removed++; } continue; }
-            if (it.spec) { const bad = validStation(it.spec); if (bad) throw new ApiError('INVALID', bad); addStationFromSpec(it.spec); done.added++; continue; }
-            const s = st.stations.find((x) => x.id === it.id);
-            const flat = stationFlat(stationSpec(s));
-            for (const [k, v] of Object.entries(it.changes)) flat[k] = v.to;
-            for (const [k, v] of Object.entries(it.conflicts)) if (d.take?.[k] === 'sheet') flat[k] = v.sheet;
-            const spec = flatToSpec(flat, { color: undefined });
-            const bad = validStation(spec);
-            if (bad) throw new ApiError('INVALID', bad);
-            applyStationSpec(s, spec);
-            done.updated++;
-          }
-        } catch (e) { done.errors.push(`${it.label}: ${e.message}`); }
+      if (plan.v !== previous.v) throw new ApiError('STALE', 'The site changed while you were looking at the preview. Upload the file again to see a fresh comparison.');
+      const undo = 'import:' + crypto.randomUUID();
+      const at = new Date().toISOString(), by = viewer().name;
+      const before = Object.fromEntries(restoreKeys.map(k => [k, previous[k]]));
+      // Isolate row edits. One localStorage write saves the draft and its recovery point together.
+      const st = clone(previous);
+      ctx.replace(st);
+      try {
+        const done = { added: 0, updated: 0, removed: 0, skipped: 0, errors: [] };
+        for (const it of plan.items) {
+          const d = decisions[it.key];
+          if (!d?.apply || it.op === 'problem') { done.skipped++; continue; }
+          try {
+            if (it.kind === 'family') {
+              if (it.op === 'remove') { const f = st.families.find((x) => x.id === it.id); if (f) { removeFamily(f); done.removed++; } continue; }
+              if (it.record) { const bad = validFamily(it.record); if (bad) throw new ApiError('INVALID', bad); addFamilyFromRecord(it.record); done.added++; continue; }
+              const f = st.families.find((x) => x.id === it.id);
+              const rec = famFlat(famRecord(f));
+              for (const [k, v] of Object.entries(it.changes)) rec[k] = v.to;
+              for (const [k, v] of Object.entries(it.conflicts)) if (d.take?.[k] === 'sheet') rec[k] = v.sheet;
+              const bad = validFamily(rec, f.id);
+              if (bad) throw new ApiError('INVALID', bad);
+              applyFamilyRecord(f, rec);
+              done.updated++;
+            } else {
+              if (it.op === 'remove') { const s = st.stations.find((x) => x.id === it.id); if (s) { removeStation(s, `${s.name} was removed from the board.`); done.removed++; } continue; }
+              if (it.spec) { const bad = validStation(it.spec); if (bad) throw new ApiError('INVALID', bad); addStationFromSpec(it.spec); done.added++; continue; }
+              const s = st.stations.find((x) => x.id === it.id);
+              const flat = stationFlat(stationSpec(s));
+              for (const [k, v] of Object.entries(it.changes)) flat[k] = v.to;
+              for (const [k, v] of Object.entries(it.conflicts)) if (d.take?.[k] === 'sheet') flat[k] = v.sheet;
+              const spec = flatToSpec(flat, { color: undefined });
+              const bad = validStation(spec);
+              if (bad) throw new ApiError('INVALID', bad);
+              applyStationSpec(s, spec);
+              done.updated++;
+            }
+          } catch (e) { done.errors.push(`${it.label}: ${e.message}`); }
+        }
+        plans.delete(planId);
+        if (!done.added && !done.updated && !done.removed) {
+          ctx.replace(previous);
+          return { ...done, message: 'No rows were applied. The board has not changed.' };
+        }
+        const entry = { id: undo, file: plan.file, serial: plan.serial, at, by, added: done.added,
+          updated: done.updated, removed: done.removed, skipped: done.skipped, failed: done.errors.length };
+        st.imports = [entry, ...(st.imports || [])].slice(0, 20);
+        const prior = st.recoveryVersion === st.v ? st.recoveries : [];
+        st.recoveries = [{ id: undo, before }, ...prior.slice(0, 2)];
+        st.recoveryVersion = st.v + 1;
+        audit('import', { details: { ...entry } });
+        persistImport(previous);
+        undos.clear();
+        return { undo, ...done, message: `Imported: ${done.added} added, ${done.updated} updated, ${done.removed} removed, ${done.skipped} left alone.${done.errors.length ? ` ${done.errors.length} couldn’t be applied.` : ''}` };
+      } catch (error) {
+        ctx.replace(previous);
+        throw error;
       }
-      plans.delete(planId);
-      audit('import', { details: { added: done.added, updated: done.updated, removed: done.removed, skipped: done.skipped } });
-      commit();
-      return { undo, ...done, message: `Imported: ${done.added} added, ${done.updated} updated, ${done.removed} removed, ${done.skipped} left alone.${done.errors.length ? ` ${done.errors.length} couldn’t be applied.` : ''}` };
     },
   };
 }
