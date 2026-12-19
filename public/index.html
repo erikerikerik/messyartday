@@ -1,20 +1,86 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; img-src 'self' data:; script-src 'self'">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#fff9eb">
-<title>Messy Art Day · Shift Board</title>
-<link rel="stylesheet" href="css/mad.css">
-<script type="module" src="js/app.js"></script>
+<title>Messy Art Day — El Cerrito</title>
+<meta name="description" content="A free, family-friendly celebration of process art and community, hosted by El Cerrito Preschool Cooperative. Returning Spring 2027.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/landing.css">
+<script type="module" src="js/landing.js"></script>
+<script src="js/landing-fx.js" defer></script>
 </head>
 <body>
-<div class="demo-bar" id="demo-bar" role="region" aria-label="Demo controls"></div>
-<header class="header"><div class="row" id="header"></div></header>
-<main id="app" tabindex="-1"><p class="empty-note">Loading the board…</p></main>
-<div class="toasts" id="toasts" aria-live="polite"></div>
-</body>
-</html>
+<a class="skip" href="#home">Skip to content</a>
+<div class="announcement">We're back Spring 2027! <a href="#visit">Get ready for a day of creative play.</a> <span class="ann-sep" aria-hidden="true">·</span> <button type="button" class="ann-link" data-signin>Volunteer families: sign in to the shift board →</button></div>
+<header class="header"><div class="wrap nav"><a class="wordmark" href="#home" aria-label="Messy Art Day home"><span class="mark">✳</span><span>messy<br>art day.</span></a><nav class="navlinks" id="navlinks" aria-label="Main navigation"><a href="#activities">The fun stuff</a><a href="#about">Our story</a><a href="#gallery">Gallery</a><a href="#visit">Plan your visit</a><a href="#support">Get involved</a></nav><div class="nav-actions"><a class="btn small secondary hide-sm" href="#visit">Come get messy! ↗</a><button class="btn small signin-btn" type="button" data-signin><span aria-hidden="true">🔑</span> <span class="signin-label">Sign in</span></button><button class="menu-toggle" aria-expanded="false" aria-controls="navlinks">Menu ☰</button></div></div></header>
+<main id="home">
+<section class="hero"><div class="wrap hero-grid"><div class="hero-copy"><p class="eyebrow">El Cerrito, California · Spring 2027</p><h1><span class="messy">MESSY</span><span class="artday">ART DAY.</span></h1><p class="intro">Big ideas, little hands, and a whole lot of mess. A free, hands-on celebration of imagination, art and community for the whole family.</p><div class="hero-actions"><a href="#visit" class="btn">Plan your visit ↗</a><a href="#activities" class="btn secondary">Explore the fun ↓</a></div><div class="host">Presented by <strong class="host-name">El Cerrito Preschool Cooperative</strong></div></div><div class="hero-art"><div class="paint"></div><div class="paint two"></div><div class="sprinkles"><i></i><i></i><i></i><i></i></div><div class="hero-photo"><div class="art a-confetti" role="img" aria-label="Paint splashes and confetti: Messy Art Day"><span class="art-emoji" aria-hidden="true">🎉🎨✨</span></div></div><div class="sticker">FREE<br>FOR ALL!</div></div></div></section>
+<div class="hero-note"><div class="wrap ticker"><span>Get messy</span><b>✳</b><span>Make memories</span><b>✳</b><span>Play together</span><b>✳</b><span>Repeat!</span></div></div>
+<section class="section activities wrap" id="activities"><div class="section-head"><div><p class="eyebrow">A whole day of discovery</p><h2>Make a little mess.<br>Or a lot.</h2></div><p>There's no right way to make art here. Explore, experiment, and follow your curiosity at hands-on activity stations designed for the joy of creating.</p></div>
+<div class="cards"><article class="activity"><button class="effect-trigger" type="button" data-effect="paint" aria-label="Make a purple paint splash"></button><span class="play-chip" aria-hidden="true">✳ Tap to play</span><div class="art a-paint" role="img" aria-label="Big purple paint swirls"><span class="art-emoji" aria-hidden="true">🖌️</span></div><div class="text"><h3>Paint without limits</h3><p>Go big with color, collaborative murals and creative mark-making.</p></div></article><article class="activity"><button class="effect-trigger" type="button" data-effect="water" aria-label="Make a water squirt"></button><span class="play-chip" aria-hidden="true">✳ Tap to play</span><div class="art a-water" role="img" aria-label="Blue water splashes"><span class="art-emoji" aria-hidden="true">💦</span></div><div class="text"><h3>Squish &amp; splash</h3><p>Explore textures, materials and wonderfully messy sensory play.</p></div></article><article class="activity"><button class="effect-trigger" type="button" data-effect="dust" aria-label="Make a cartoon construction cloud"></button><span class="play-chip" aria-hidden="true">✳ Tap to play</span><div class="art a-build" role="img" aria-label="Cardboard boxes stacked into a fort"><span class="art-emoji" aria-hidden="true">📦</span></div><div class="text"><h3>Build something wild</h3><p>Turn unexpected recycled materials into something entirely your own.</p></div></article></div><p class="caption">A taste of past Messy Art Days. The 2027 activity lineup is still in the works. (Event photos go here once families say yes.)</p></section>
+<section class="about section" id="about"><div class="wrap about-grid"><div class="about-photo"><div class="art a-family" role="img" aria-label="Families making art together"><span class="art-emoji" aria-hidden="true">🧑‍🎨</span></div></div><div><p class="eyebrow">Why so messy?</p><h2>It's about the process,<br>not the masterpiece.</h2><p>Messy Art Day is a celebration of child-led creativity, where families can connect, experiment and discover together. It started as a small preschool gathering and grew into a beloved community tradition, powered by ECPC families and volunteers.</p><div class="metrics"><div class="metric"><strong>20+</strong><span>years of making messes</span></div><div class="metric"><strong>1,000+</strong><span>attendees each year</span></div></div></div></div></section>
+<section class="section wrap" id="gallery"><div class="section-head"><div><p class="eyebrow">The good stuff</p><h2>Look at that mess!</h2></div><p>A little glimpse of the color, creativity and joy from past Messy Art Days. Tap a photo to see more.</p></div><div class="gallery-grid" id="gallery-grid">
+<button class="gallery-item" data-photo="0" aria-label="View photo: messy sensory play"><div class="art a-sensory" role="img" aria-label="Messy sensory play"><span class="art-emoji" aria-hidden="true">🫧</span></div></button>
+<button class="gallery-item" data-photo="1" aria-label="View photo: creative painting"><div class="art a-shell" role="img" aria-label="A painted shell sculpture"><span class="art-emoji" aria-hidden="true">🐚</span></div></button>
+<button class="gallery-item" data-photo="2" aria-label="View photo: family chalk art"><div class="art a-chalk" role="img" aria-label="Colorful chalk drawings"><span class="art-emoji" aria-hidden="true">🖍️</span></div></button>
+<button class="gallery-item" data-photo="3" aria-label="View photo: messy play with friends"><div class="art a-tray" role="img" aria-label="Footprints in a sensory tray"><span class="art-emoji" aria-hidden="true">👣</span></div></button>
+<button class="gallery-item" data-photo="4" aria-label="View photo: collaborative art station"><div class="art a-station" role="img" aria-label="An outdoor art station"><span class="art-emoji" aria-hidden="true">🎪</span></div></button>
+<button class="gallery-item" data-photo="5" aria-label="View photo: big mural"><div class="art a-mural" role="img" aria-label="A big outdoor mural"><span class="art-emoji" aria-hidden="true">🌈</span></div></button>
+<button class="gallery-item" data-photo="6" aria-label="View photo: cardboard building"><div class="art a-build" role="img" aria-label="Cardboard building"><span class="art-emoji" aria-hidden="true">🏗️</span></div></button>
+<button class="gallery-item" data-photo="7" aria-label="View photo: event volunteers"><div class="art a-table" role="img" aria-label="The volunteer welcome table"><span class="art-emoji" aria-hidden="true">💛</span></div></button></div></section>
+<section class="section visit" id="visit"><span class="visit-paint-splat" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="wrap"><div class="visit-grid"><div class="visit-copy"><span class="visit-paint-drop" aria-hidden="true"></span><p class="eyebrow">You're invited</p><h2>Come as you are.<br>Leave a little <span class="pink-word">messier.<span class="heading-paint" aria-hidden="true"></span></span></h2><p class="intro">Bring your curiosity, clothes you don't mind getting messy, and the people you love. We'll bring the creative spirit.</p><button class="btn" data-interest="Event updates">Keep me updated ↗</button></div><div class="info-card"><span class="card-paint" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div class="info-row"><strong>When</strong><span>Spring 2027<br><small>Exact date &amp; time to be announced</small></span></div><div class="info-row"><strong>Where</strong><span>El Cerrito, CA<br><small>Venue details coming soon</small></span></div><div class="info-row"><strong>Admission</strong><span>Free!</span></div><div class="info-row"><strong>Who</strong><span>Children and families</span></div><div class="info-row"><strong>Hosted by</strong><span>El Cerrito Preschool Cooperative</span></div></div></div><div class="faq"><h3>Good to know</h3><details><summary>What should we wear?</summary><p>Choose comfortable clothes and shoes you don't mind getting messy. An extra change of clothes is a good idea.</p></details><details><summary>Do I need to buy tickets?</summary><p>No. Messy Art Day is a free community event. Any additional event-entry or registration information will be announced with the 2027 details.</p></details><details><summary>What activities will be available?</summary><p>Past events have included collaborative painting, sensory art and building with recycled materials. The 2027 station list is still being planned.</p></details><details><summary>Where can I find accessibility and parking information?</summary><p>Venue, access, transportation and parking details will be added when the event arrangements are finalized.</p></details></div></div></section>
+<section class="section support wrap" id="support"><div class="section-head"><div><p class="eyebrow">Made possible by people like you</p><h2>It takes a village.<br>Let's make it messy.</h2></div><p>Every splash of paint, cardboard creation and joyful moment happens because our community shows up.</p></div><div class="support-grid"><article class="support-card"><span class="support-icon" aria-hidden="true">✳</span><h3>Give your time</h3><p>Help run a station, welcome families, set up or lend a hand behind the scenes.</p><button class="btn light small" data-interest="Volunteering">Volunteer ↗</button></article><article class="support-card"><span class="support-icon" aria-hidden="true">♥</span><h3>Give materials</h3><p>Support creative play with donated supplies and reusable or recycled materials.</p><button class="btn light small" data-interest="Material donations">Donate supplies ↗</button></article><article class="support-card"><span class="support-icon" aria-hidden="true">✦</span><h3>Give back</h3><p>Help keep Messy Art Day free for the community through sponsorship or financial support.</p><button class="btn light small" data-interest="Sponsorship or financial support">Become a sponsor ↗</button></article></div></section>
+</main>
+<footer class="footer"><div class="wrap"><div class="footer-grid"><div><h2>messy art day<span class="dot-yellow">.</span></h2><p>Creative play. Community connection. A little more magic in childhood.</p><p>Hosted by El Cerrito Preschool Cooperative.</p></div><div><h3>Explore</h3><a href="#activities">The fun stuff</a><a href="#gallery">Gallery</a><a href="#visit">Plan your visit</a><a href="#support">Get involved</a></div><div><h3>Say hello</h3><a href="mailto:admin@ecpckids.com">admin@ecpckids.com</a><a href="https://ecpckids.com/">Visit ECPC (online)</a><p><button type="button" class="foot-link" data-signin>Volunteer sign in →</button></p></div></div><div class="fine"><span>© 2026 El Cerrito Preschool Cooperative · Demo site: pretend data only</span><span>Future home: mad.ecpckids.com</span></div></div></footer>
+<div class="overlay" id="interest" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="interest-heading"><button class="close" data-close aria-label="Close dialog">×</button><h3 id="interest-heading">Let's get involved!</h3><p id="interest-intro">Tell us how you'd like to participate.</p><form id="interest-form"><label for="interest-name">Your name</label><input id="interest-name" autocomplete="name" required><label for="interest-email">Email address</label><input id="interest-email" type="email" autocomplete="email" required><label for="interest-type">I'm interested in</label><select id="interest-type"><option>Event updates</option><option>Volunteering</option><option>Material donations</option><option>Sponsorship or financial support</option></select><label for="interest-message">Anything you'd like us to know? (optional)</label><textarea id="interest-message" rows="3"></textarea><button class="btn" type="submit">Preview submission</button><small>Demo: nothing is sent or saved.</small></form><p class="confirmation" hidden role="status" tabindex="-1" id="confirmation">Thanks for your interest! In the live website, your request would be forwarded to the event team. No data was sent in this demo.</p></section></div>
+<div class="overlay" id="lightbox" hidden><section class="modal gallery-modal" role="dialog" aria-modal="true" aria-label="Messy Art Day photo gallery"><button class="close" data-close aria-label="Close gallery">×</button><div id="gallery-image" class="art" role="img"><span class="art-emoji" aria-hidden="true"></span></div><p id="gallery-caption" class="gallery-caption"></p><div class="gallery-controls"><button id="prev" aria-label="Previous photo">← Previous</button><span id="gallery-count" aria-live="polite"></span><button id="next" aria-label="Next photo">Next →</button></div></section></div>
+<div class="overlay" id="signin" hidden><section class="modal signin-modal" role="dialog" aria-modal="true" aria-labelledby="signin-heading">
+<button class="close" data-close aria-label="Close sign in">×</button>
+<div class="signin-pane" data-pane="signin">
+<p class="signin-icon" aria-hidden="true">🔑</p>
+<h3 id="signin-heading">Sign in to the shift board</h3>
+<p class="signin-sub" id="signin-sub">Use the email the school has for you and the 6-digit PIN from your Messy Art Day invite.</p>
+<form id="signin-form" novalidate>
+<label for="signin-email">Email</label>
+<input id="signin-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="signin-email-err">
+<p class="field-err" id="signin-email-err" hidden></p>
+<div class="owner-note" id="owner-note" hidden><p>🗝️ <strong>Root account.</strong> It signs in with a one-time code we email to you, not a PIN.</p><button type="button" class="btn small light" id="owner-send">📧 Email me a code</button><p class="owner-sent" id="owner-sent" hidden role="status">Code sent to admin@ecpckids.com. It works for 10 minutes.</p></div>
+<label for="signin-pin" id="signin-pin-label">6-digit PIN</label>
+<input id="signin-pin" class="pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required aria-describedby="signin-alert">
+<button type="button" class="show-pin" id="show-pin" aria-pressed="false">👁️ Show PIN</button>
+<div class="signin-alert" id="signin-alert" role="alert" hidden></div>
+<button class="btn signin-submit" type="submit" id="signin-submit">Sign in →</button>
+<button type="button" class="linkish" id="to-forgot">Forgot your PIN?</button>
+</form>
+<p class="demo-hint"><strong>Demo:</strong> any email and any 6 digits gets in, like <code>1@2.com</code> and <code>123456</code>. Try <code>coordinator@example.com</code> for the coordinator's view, or 5 digits to see a wrong PIN.</p>
+</div>
+<div class="signin-pane" data-pane="forgot" hidden>
+<p class="signin-icon" aria-hidden="true">📬</p>
+<h3 id="forgot-heading" tabindex="-1">Forgot your PIN?</h3>
+<p class="signin-sub">Type your email. We'll send your PIN to it again.</p>
+<form id="forgot-form" novalidate>
+<label for="forgot-email">Email</label>
+<input id="forgot-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="forgot-email-err">
+<p class="field-err" id="forgot-email-err" hidden></p>
+<button class="btn" type="submit">📧 Email me my PIN</button>
+<button type="button" class="linkish" data-back>← Back to sign in</button>
+</form>
+</div>
+<div class="signin-pane" data-pane="sent" hidden>
+<p class="signin-icon" aria-hidden="true">✉️</p>
+<h3 id="sent-heading" tabindex="-1">Check your email</h3>
+<p class="signin-sub">If <strong id="sent-email"></strong> is on the volunteer list, your PIN is on its way. It can take a few minutes. Check spam too.</p>
+<p class="signin-sub">Still nothing? Ask the Messy Art Day coordinator to re-send it.</p>
+<p class="demo-hint"><strong>Demo:</strong> no email is sent. Any 6 digits works.</p>
+<button type="button" class="btn" data-back>← Back to sign in</button>
+</div>
+<div class="signin-pane" data-pane="ok" hidden>
+<p class="signin-icon big" aria-hidden="true">✅</p>
+<h3 id="ok-heading" tabindex="-1">You're in!</h3>
+<p class="signin-sub" role="status">Opening the shift board…</p>
+</div>
+</section></div>
+</body></html>

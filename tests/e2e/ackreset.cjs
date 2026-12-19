@@ -1,6 +1,6 @@
 // A family's cards change spot -> every parent's "I've seen our shifts" check-off is cleared.
 // node tests/e2e/ackreset.cjs   (BASE defaults to the local server)
-const { chromium } = require('playwright');
+const { chromium } = require('./signed-in.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 
@@ -9,7 +9,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   const p = await (await b.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  await p.goto(`${BASE}/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
+  await p.goto(`${BASE}/board/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
   const txt = async (sel) => (await p.locator(sel).first().textContent()).replace(/\s+/g, ' ').trim();
 
   // Sam Otter (the default demo parent) checks off.
@@ -57,7 +57,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 
   // Coordinator sees it in the activity log.
   await p.locator('#demo-bar select').first().selectOption({ label: (await p.locator('#demo-bar select option').allTextContents()).find((o) => /Coordinator · admin/.test(o)) });
-  await p.goto(`${BASE}/#/admin/activity`); await p.waitForTimeout(500);
+  await p.goto(`${BASE}/board/#/admin/activity`); await p.waitForTimeout(500);
   const act = await p.locator('body').textContent();
   console.log('activity has reset line:', /cleared .*check-off/.test(act));
   if (!/cleared .*check-off/.test(act)) fail('no activity line');

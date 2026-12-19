@@ -12,6 +12,7 @@ import { modal, toast, splat } from './ui.js';
 import { snakeBoard } from './snake.js';
 import { renderAdmin, tellFamilies } from './admin.js';
 import { renderCommittee, myJobsSection } from './committee.js';
+import { getSession, markApplied, signOut } from './session.js';
 
 const $ = (sel) => document.querySelector(sel);
 const ui = {
@@ -77,7 +78,8 @@ async function renderHeader(route) {
       '🔔', unread ? h('span', { class: 'count' }, unread) : null),
     h('div', { class: 'who' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, me.family ? me.family.icon : me.role === 'owner' ? '🗝️' : '🧭'),
-      h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null)),
+      h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null),
+      h('button', { class: 'signout', type: 'button', title: 'Sign out of this device', onclick: () => { stopPlacing(); signOut(); location.href = '../'; } }, '🚪 Sign out')),
   );
 }
 
@@ -613,6 +615,20 @@ async function refresh() {
   else if (route.name === 'committee') await renderCommittee({ me, refresh });
   else await renderMine();
 }
-window.addEventListener('hashchange', refresh);
-api.onChange(() => { if (!ui.placing && !drag.active && !document.querySelector('dialog[open]')) refresh(); });
-refresh();
+// The board lives behind the public page's sign-in. No session: back to the front door,
+// remembering where you were headed.
+function boot() {
+  const s = getSession();
+  if (!s) { location.replace(`../${location.hash.startsWith('#/') ? `?next=${encodeURIComponent(location.hash)}` : ''}`); return; }
+  window.addEventListener('hashchange', refresh);
+  api.onChange(() => { if (!ui.placing && !drag.active && !document.querySelector('dialog[open]')) refresh(); });
+  if (!s.applied && api.demo?.signInAs) {
+    const r = api.demo.signInAs(s.email);
+    markApplied();
+    refresh().then(() => toast(r.matched ? `Welcome! You're signed in as ${s.email}.`
+      : `Welcome, ${s.email}! Demo: you're seeing the board as ${r.label}. Switch people with “View as” at the top.`));
+    return;
+  }
+  refresh();
+}
+boot();

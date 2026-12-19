@@ -1,7 +1,7 @@
 // Boxes that need a parent's attention wiggle until pointed at or tapped:
 // the "I've seen our shifts" box, incoming swap requests, and cards the coordinator moved.
 // node tests/e2e/attention.cjs   (BASE defaults to the local server)
-const { chromium } = require('playwright');
+const { chromium } = require('./signed-in.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 
@@ -10,7 +10,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   const p = await (await b.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  await p.goto(`${BASE}/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
+  await p.goto(`${BASE}/board/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
   const anim = (sel) => p.locator(sel).first().evaluate((el) => getComputedStyle(el).animationName);
   const count = (sel) => p.locator(sel).count();
   const out = {};
@@ -71,7 +71,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 
   // Reduced motion: no wiggle at all, the words still say it.
   const rm = await (await b.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } })).newPage();
-  await rm.goto(`${BASE}/#/mine`); await rm.waitForTimeout(600);
+  await rm.goto(`${BASE}/board/#/mine`); await rm.waitForTimeout(600);
   out.reducedMotion = await rm.locator('.ack').evaluate((el) => getComputedStyle(el).animationName);
   if (out.reducedMotion !== 'none') fail('wiggles even with reduced motion');
 

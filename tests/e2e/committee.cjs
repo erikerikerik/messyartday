@@ -1,6 +1,6 @@
 // Committee board: who sees it, who can change what, and that every change is in the history.
 // node tests/e2e/committee.cjs   (BASE defaults to the local server)
-const { chromium } = require('playwright');
+const { chromium } = require('./signed-in.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const OUT = `${__dirname}/out`;
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
@@ -12,7 +12,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   const p = await ctx.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(String(e)));
-  await p.goto(`${BASE}/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
+  await p.goto(`${BASE}/board/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
   const run = (fn, arg) => p.evaluate(fn, arg);
   const viewAs = async (pick) => {
     await run(async (pick) => {
@@ -20,7 +20,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
       const u = api.demo.viewers().find((x) => (pick.role ? x.role === pick.role : x.label.includes(`, ${pick.animal} family`)));
       api.demo.viewAs(u.id);
     }, pick);
-    await p.goto(`${BASE}/#/mine`); await p.reload(); await p.waitForTimeout(500);
+    await p.goto(`${BASE}/board/#/mine`); await p.reload(); await p.waitForTimeout(500);
   };
   const navHas = async () => (await p.locator('nav.nav a[href="#/committee"]').count()) > 0;
 
@@ -28,7 +28,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   await viewAs({ animal: 'Zebra' });
   if (await navHas()) fail('Zebra family sees the Committee link');
   if (await p.locator('.cmine').count()) fail('Zebra family sees a "Your MAD jobs" panel');
-  await p.goto(`${BASE}/#/committee`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/committee`); await p.waitForTimeout(400);
   const refusal = await p.locator('#app').textContent();
   if (!/is for the MAD coordinators/i.test(refusal)) fail(`route did not refuse a family with no job: ${refusal.slice(0, 120)}`);
   const zebra = await run(async () => { const { api } = await import('/js/api.mock.js'); try { await api.committee.board(); return 'allowed'; } catch (e) { return e.code; } });
@@ -37,7 +37,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   // 2. The admin sees the board with the task list loaded and the gap tiles.
   await viewAs({ role: 'admin' });
   if (!(await navHas())) fail('admin has no Committee link');
-  await p.goto(`${BASE}/#/committee`); await p.waitForTimeout(500);
+  await p.goto(`${BASE}/board/#/committee`); await p.waitForTimeout(500);
   const jobs = await p.locator('.cjob').count();
   if (jobs < 50) fail(`only ${jobs} open jobs on the admin board`);
   if (!(await p.getByText('City of El Cerrito Arts & Culture mini-grant').count())) fail('grant job missing');
@@ -118,7 +118,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   const hist = await run(async (jobId) => { const { api } = await import('/js/api.mock.js'); return (await api.committee.history(jobId)).map((a) => `${a.who}:${a.action}`); }, ids.jobId);
   if (!hist.some((x) => /Zebra:cjob_update/.test(x))) fail(`history lacks Zebra's update: ${hist}`);
   if (!hist.some((x) => /cjob_add/.test(x))) fail('history lacks the add');
-  await p.goto(`${BASE}/#/committee`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/committee`); await p.waitForTimeout(400);
   await p.locator('.cjob', { hasText: 'Book the bubble machine' }).click(); await p.waitForTimeout(400);
   await p.locator('dialog .chistory summary').click(); await p.waitForTimeout(300);
   const histText = await p.locator('dialog .chistory').textContent();
@@ -128,14 +128,14 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   await p.getByRole('button', { name: '🗑️ Delete this job' }).click(); await p.waitForTimeout(200);
   await p.getByRole('button', { name: 'Delete it' }).click(); await p.waitForTimeout(400);
   if (await p.locator('.cjob', { hasText: 'Book the bubble machine' }).count()) fail('job not deleted');
-  await p.goto(`${BASE}/#/admin/activity`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/activity`); await p.waitForTimeout(400);
   const act = await p.locator('.log').textContent();
   if (!/deleted the committee job “Book the bubble machine”/.test(act)) fail('activity lacks the delete');
   if (!/let .* Giraffe see the Committee board/.test(act)) fail('activity lacks the invite');
 
   // 6. Phone width renders without errors.
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.goto(`${BASE}/#/committee`); await p.waitForTimeout(500);
+  await p.goto(`${BASE}/board/#/committee`); await p.waitForTimeout(500);
   await p.screenshot({ path: `${OUT}/committee-phone.png` });
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (overflow > 2) fail(`phone page is ${overflow}px too wide`);

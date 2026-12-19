@@ -406,6 +406,12 @@ export const api = {
         });
     },
     viewAs(userId) { state.demo.viewerUserId = userId; admin.recordSignIn(userId); commit(false); },
+    /** Demo sign-in: if the email belongs to a pretend account, view the board as that person. */
+    signInAs(email) {
+      const u = state.users.find((x) => x.email.toLowerCase() === String(email).trim().toLowerCase());
+      if (u) this.viewAs(u.id);
+      return { matched: !!u, label: (this.viewers().find((v) => v.id === viewer()?.id) || {}).label || '' };
+    },
     setClock(iso) { state.demo.now = iso; expireTrades(); commit(); },
     clock: () => state.demo.now,
     reset() { localStorage.removeItem(KEY); state = load(); commit(false); },

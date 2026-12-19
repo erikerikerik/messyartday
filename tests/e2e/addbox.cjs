@@ -1,6 +1,6 @@
 // "+" add boxes: Stations (one per area), Families, Team (root), and the Committee board (job groups and role grids).
 // node tests/e2e/addbox.cjs  (against `python3 -m http.server 8765` in public/, or BASE=...)
-const { chromium } = require('playwright');
+const { chromium } = require('./signed-in.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
@@ -17,9 +17,9 @@ const viewAs = async (p, re) => {
     const p = await b.newPage({ viewport: { width, height: 900 } });
     const errs = [];
     p.on('pageerror', (e) => errs.push(String(e)));
-    await p.goto(`${BASE}/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
+    await p.goto(`${BASE}/board/#/mine`); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
     await viewAs(p, /Coordinator/);
-    await p.goto(`${BASE}/#/admin/stations`); await p.waitForTimeout(600);
+    await p.goto(`${BASE}/board/#/admin/stations`); await p.waitForTimeout(600);
     const areas = await p.locator('.area-block').count();
     const boxes = await p.locator('.area-block .add-box').count();
     if (!areas || boxes !== areas) fail(`stations: ${areas} areas, ${boxes} add boxes`);
@@ -34,7 +34,7 @@ const viewAs = async (p, re) => {
     if (width === 1400) await p.locator('.area-block').last().screenshot({ path: path.join(__dirname, 'out', 'addbox-stations.png') });
     const sw = await p.evaluate(() => document.documentElement.scrollWidth);
     if (sw > width) fail(`stations overflow at ${width}: ${sw}`);
-    await p.goto(`${BASE}/#/admin/families`); await p.waitForTimeout(600);
+    await p.goto(`${BASE}/board/#/admin/families`); await p.waitForTimeout(600);
     if (await p.locator('.family-grid .add-box').count() !== 1) fail('families: no add box');
     await p.locator('.family-grid .add-box').click(); await p.waitForTimeout(250);
     if (!/Add a family/.test(await p.locator('dialog[open]').innerText())) fail('families: box did not open the form');
@@ -42,7 +42,7 @@ const viewAs = async (p, re) => {
 
     // Team page (root only): a slim box under Admin and under Co-admins, each picking its role.
     await viewAs(p, /\(root\)/);
-    await p.goto(`${BASE}/#/admin/team`); await p.waitForTimeout(500);
+    await p.goto(`${BASE}/board/#/admin/team`); await p.waitForTimeout(500);
     const teamBoxes = p.locator('.add-box.slim');
     if (await teamBoxes.count() !== 2) fail(`team: ${await teamBoxes.count()} boxes`);
     for (const [i, want] of [[0, 'admin'], [1, 'coadmin']]) {
@@ -53,12 +53,12 @@ const viewAs = async (p, re) => {
     }
     // Co-admin sees no team boxes.
     await viewAs(p, /co-admin/);
-    await p.goto(`${BASE}/#/admin/team`); await p.waitForTimeout(400);
+    await p.goto(`${BASE}/board/#/admin/team`); await p.waitForTimeout(400);
     if (await p.locator('.add-box').count()) fail('team: co-admin sees add boxes');
 
     // Committee board as coordinator: one box per job group, preset to that month or role.
     await viewAs(p, /Coordinator/);
-    await p.goto(`${BASE}/#/committee`); await p.waitForTimeout(500);
+    await p.goto(`${BASE}/board/#/committee`); await p.waitForTimeout(500);
     const groups = await p.locator('.cgroup').count();
     const jobBoxes = await p.locator('.cgroup .add-box').count();
     if (!groups || jobBoxes !== groups) fail(`committee by month: ${groups} groups, ${jobBoxes} boxes`);

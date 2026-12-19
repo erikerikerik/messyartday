@@ -1,8 +1,8 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./signed-in.cjs');
 (async () => {
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1300, height: 900 } });
   const errs = []; p.on('pageerror', e => errs.push(String(e)));
-  await p.goto('http://localhost:8765/#/mine'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
+  await p.goto('http://localhost:8765/board/#/mine'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
   const before = (await p.locator('.my-card .where').allTextContents());
   await p.locator('.request button', { hasText: 'Accept' }).click(); await p.waitForTimeout(700);
   const after = (await p.locator('.my-card .where').allTextContents());

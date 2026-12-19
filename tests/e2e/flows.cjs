@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium } = require('./signed-in.cjs');
 const log = (...a) => console.log(...a);
 (async () => {
   const b = await chromium.launch();
@@ -6,7 +6,7 @@ const log = (...a) => console.log(...a);
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type()==='error') errs.push(m.text()); });
   const toastText = async () => (await p.locator('.toast').last().textContent().catch(()=>'')).trim();
-  await p.goto('http://localhost:8765/#/mine'); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8765/board/#/mine'); await p.waitForTimeout(500);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
 
   // 1. Move via My shifts → placing mode
@@ -49,7 +49,7 @@ const log = (...a) => console.log(...a);
     await p.locator('dialog[open] button', { hasText: 'Send trade request' }).click(); await p.waitForTimeout(500);
     log('propose toast:', await toastText());
   }
-  await p.goto('http://localhost:8765/#/mine'); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8765/board/#/mine'); await p.waitForTimeout(500);
   log('outgoing requests:', await p.locator('.panel.blue .request').count());
 
   // 6. Relocate the seeded incoming request (reset first: the move above closed it)
@@ -60,7 +60,7 @@ const log = (...a) => console.log(...a);
   if (ok) { await p.locator('.open-slot.target-ok').first().click(); await p.waitForTimeout(500); log('relocate toast:', await toastText()); }
 
   // 7. Mouse drag: pick up a card and drop on a green spot
-  await p.goto('http://localhost:8765/#/board/2027-04-18'); await p.waitForTimeout(600);
+  await p.goto('http://localhost:8765/board/#/board/2027-04-18'); await p.waitForTimeout(600);
   const card = p.locator('.strip.mine.pickable').first();
   if (await card.count()) {
     const cb = await card.boundingBox();
@@ -76,19 +76,19 @@ const log = (...a) => console.log(...a);
   // 8. Accept as the other family: switch viewer to the family we proposed to
   // 9. Lock window
   await p.selectOption('select[aria-label="Demo clock"]', '2027-04-15T21:00:00-07:00'); await p.waitForTimeout(400);
-  await p.goto('http://localhost:8765/#/mine'); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8765/board/#/mine'); await p.waitForTimeout(500);
   log('closed messages after Apr 15:', await p.locator('.closed-msg').count());
   // 10. Admin view
   const adminId = await p.evaluate(() => [...document.querySelectorAll('select[aria-label="View as"] option')].find(o => o.textContent.includes('Coordinator')).value);
   await p.selectOption('select[aria-label="View as"]', adminId); await p.waitForTimeout(400);
-  await p.goto('http://localhost:8765/#/board/2027-04-19'); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8765/board/#/board/2027-04-19'); await p.waitForTimeout(500);
   log('admin pickable on Monday:', await p.locator('.strip.pickable').count());
   log('errors:', errs);
 
   // Phone: long-press drag with touch
   const ph = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   const q = await ph.newPage(); q.on('pageerror', e => errs.push('phone ' + e));
-  await q.goto('http://localhost:8765/#/mine'); await q.waitForTimeout(600);
+  await q.goto('http://localhost:8765/board/#/mine'); await q.waitForTimeout(600);
   await q.locator('.my-card .btn', { hasText: 'Move' }).first().tap(); await q.waitForTimeout(800);
   await q.screenshot({ path: require('path').join(__dirname, 'out', 'phone-placing.png') });
   log('phone green:', await q.locator('.target-ok').count(), 'errors:', errs);

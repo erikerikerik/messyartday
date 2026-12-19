@@ -1,6 +1,6 @@
 // Admin side, end to end, against `python3 -m http.server 8765` in public/.
 // node tests/e2e/admin.cjs
-const { chromium } = require('playwright');
+const { chromium } = require('./signed-in.cjs');
 const path = require('path');
 const fs = require('fs');
 const out = (f) => path.join(__dirname, 'out', f);
@@ -24,7 +24,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   };
   const dlgButton = (re) => p.locator('dialog[open] button', { hasText: re });
 
-  await p.goto(`${BASE}/#/mine`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/mine`); await p.waitForTimeout(400);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(600);
 
   // --- parent check-off (per email)
@@ -34,18 +34,18 @@ const BASE = process.env.BASE || 'http://localhost:8765';
 
   // --- coordinator overview
   await viewAs(/Coordinator · admin/);
-  await p.goto(`${BASE}/#/admin`); await p.waitForTimeout(500);
+  await p.goto(`${BASE}/board/#/admin`); await p.waitForTimeout(500);
   log('tiles:', (await p.locator('.tile').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 50)).join(' | '));
   await p.screenshot({ path: out('admin-overview.png') });
 
   // --- sign-ins
-  await p.goto(`${BASE}/#/admin/signins`); await p.waitForTimeout(500);
+  await p.goto(`${BASE}/board/#/admin/signins`); await p.waitForTimeout(500);
   log('meters:', (await p.locator('.meter').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim()).join(' | '));
   log('otter card:', (await p.locator('.signin-card', { hasText: 'Otter family' }).textContent()).replace(/\s+/g, ' ').trim().slice(0, 160));
   await p.screenshot({ path: out('admin-signins.png') });
 
   // --- add a station
-  await p.goto(`${BASE}/#/admin/stations`); await p.waitForTimeout(500);
+  await p.goto(`${BASE}/board/#/admin/stations`); await p.waitForTimeout(500);
   const before = await p.locator('.station-card').count();
   await p.locator('.admin-actions button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
   await p.fill('dialog[open] [name=name]', 'Bubble Wall');
@@ -73,15 +73,15 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   log('undo:', await toast(), '| back?', await p.locator('.station-card', { hasText: 'Bubble Wall' }).count());
 
   // on the board?
-  await p.goto(`${BASE}/#/board/2027-04-18`); await p.waitForTimeout(600);
+  await p.goto(`${BASE}/board/#/board/2027-04-18`); await p.waitForTimeout(600);
   log('board rack:', (await p.locator('.rack', { hasText: 'Bubble Wall' }).first().locator('.rack-head').textContent()).replace(/\s+/g, ' ').trim());
 
   // --- templates
-  await p.goto(`${BASE}/#/admin/stations`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/stations`); await p.waitForTimeout(400);
   log('templates:', (await p.locator('.template').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 70)).join(' | '));
 
   // --- add a family, then delete it
-  await p.goto(`${BASE}/#/admin/families`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/families`); await p.waitForTimeout(400);
   await p.locator('.admin-actions button', { hasText: 'Add a family' }).click(); await p.waitForTimeout(300);
   await p.fill('dialog[open] [name=name]', 'Narwhal family');
   await p.fill('dialog[open] [name=child]', 'Pickle');
@@ -101,7 +101,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   await p.screenshot({ path: out('admin-families.png') });
 
   // --- spreadsheet: download, re-upload unchanged, then upload an edited copy
-  await p.goto(`${BASE}/#/admin/sheet`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/sheet`); await p.waitForTimeout(400);
   const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('button', { hasText: 'Download Excel' }).click()]);
   const file = out(dl.suggestedFilename()); await dl.saveAs(file);
   log('downloaded:', path.basename(file), fs.statSync(file).size, 'bytes');
@@ -110,7 +110,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   log('re-upload:', (await p.locator('.plan').textContent()).replace(/\s+/g, ' ').trim().slice(0, 220));
 
   // the site changes after the export...
-  await p.goto(`${BASE}/#/admin/families`); await p.waitForTimeout(300);
+  await p.goto(`${BASE}/board/#/admin/families`); await p.waitForTimeout(300);
   await p.fill('.search', 'Fox'); await p.waitForTimeout(300);
   await p.locator('.family-card', { hasText: 'Fox family' }).locator('button', { hasText: 'Edit' }).click(); await p.waitForTimeout(300);
   await p.fill('dialog[open] [name=notes]', 'Site note'); await dlgButton(/Save family/).click(); await p.waitForTimeout(400);
@@ -130,7 +130,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
     let s = ''; for (const c of ab) s += String.fromCharCode(c); return btoa(s);
   }, buf);
   const file2 = out('edited.xlsx'); fs.writeFileSync(file2, Buffer.from(edited, 'base64'));
-  await p.goto(`${BASE}/#/admin/sheet`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/sheet`); await p.waitForTimeout(400);
   await p.setInputFiles('.dropzone input', file2); await p.waitForTimeout(800);
   log('banner:', (await p.locator('.serial-banner').textContent()).replace(/\s+/g, ' ').trim());
   log('items:', (await p.locator('.plan-item').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 110)).join('\n   '));
@@ -141,15 +141,15 @@ const BASE = process.env.BASE || 'http://localhost:8765';
 
   // --- co-admin can't delete; team page is root-only
   await viewAs(/Helper · co-admin/);
-  await p.goto(`${BASE}/#/admin/team`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/team`); await p.waitForTimeout(400);
   log('team as co-admin:', (await p.locator('.root-card .form-intro').textContent()).trim());
-  await p.goto(`${BASE}/#/admin/families`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/families`); await p.waitForTimeout(400);
   await p.locator('.family-card').first().locator('button', { hasText: 'Delete' }).click(); await p.waitForTimeout(300);
   log('co-admin delete:', await toast());
 
   // --- root assigns a co-admin
   await viewAs(/root/);
-  await p.goto(`${BASE}/#/admin/team`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/team`); await p.waitForTimeout(400);
   await p.locator('button', { hasText: 'Give someone a role' }).click(); await p.waitForTimeout(300);
   await p.fill('dialog[open] [name=email]', 'admin@ecpckids.com'); await dlgButton(/Give role/).click(); await p.waitForTimeout(300);
   log('root refusal:', await p.locator('dialog[open] .form-error').textContent());
@@ -161,7 +161,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   // --- lock override, with the tell-the-family reminder
   await viewAs(/Coordinator · admin/);
   await p.locator('#demo-bar select').nth(1).selectOption('2027-04-15T21:00:00-07:00'); await p.waitForTimeout(400); // Apr 15, 9 pm: weekend locked
-  await p.goto(`${BASE}/#/board/2027-04-18`); await p.waitForTimeout(700);
+  await p.goto(`${BASE}/board/#/board/2027-04-18`); await p.waitForTimeout(700);
   const locked = p.locator('.strip.closed.pickable').first();
   log('locked cards pickable by admin:', await p.locator('.strip.closed.pickable').count());
   const name = (await locked.locator('.fam').textContent()).trim();
@@ -173,19 +173,19 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   log('tell dialog:', (await p.locator('dialog[open]').textContent()).replace(/\s+/g, ' ').trim().slice(0, 200), '| moved:', name);
   await p.screenshot({ path: out('admin-tell.png') });
   await dlgButton(/I’ll tell them/).click(); await p.waitForTimeout(400);
-  await p.goto(`${BASE}/#/admin`); await p.waitForTimeout(500);
+  await p.goto(`${BASE}/board/#/admin`); await p.waitForTimeout(500);
   log('to tell:', (await p.locator('.tell-panel').textContent().catch(() => 'none')).replace(/\s+/g, ' ').trim().slice(0, 160));
   log('nav badge:', await p.locator('.nav .count-dot').textContent().catch(() => 'none'));
   await p.locator('.tell-panel input[type=checkbox]').first().click(); await p.waitForTimeout(400);
   log('after tick:', await toast());
 
   // --- activity
-  await p.goto(`${BASE}/#/admin/activity`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/activity`); await p.waitForTimeout(400);
   log('activity:', (await p.locator('.log li').allTextContents()).slice(0, 8).map((t) => t.replace(/\s+/g, ' ').trim()).join('\n   '));
 
   // --- phone width
   await p.setViewportSize({ width: 390, height: 844 });
-  await p.goto(`${BASE}/#/admin/stations`); await p.waitForTimeout(400);
+  await p.goto(`${BASE}/board/#/admin/stations`); await p.waitForTimeout(400);
   await p.locator('.admin-actions button', { hasText: 'Add a station' }).click(); await p.waitForTimeout(300);
   await p.screenshot({ path: out('admin-phone-form.png') });
   const wide = await p.evaluate(() => document.documentElement.scrollWidth);
