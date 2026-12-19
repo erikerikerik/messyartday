@@ -79,6 +79,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-18 21:38 PT · Claude (cloud): admin side **deployed** to https://mad.silicalayer.ai (Cloudflare connector; 16-file manifest, 9 changed files uploaded incl. new `js/admin.js`, `js/mock-admin.js`, `js/xlsx.js`). Live JS/CSS match local byte for byte; `tests/e2e/admin.cjs` passes against the live site with no page errors.
 - 2026-12-18 21:25 PT · Claude (cloud): **admin side** (Erik's list, 8:55 pm). New "🧭 Admin" area (`js/admin.js` UI, `js/mock-admin.js` backend, `js/xlsx.js` spreadsheet) with Overview, Sign-ins, Stations, Families, Spreadsheet, Team and Activity pages.
   - **Lock override:** admins can pick any card, 🔒 ones too; "Override the lock?" confirm, then a "Remember to tell the X family" card with call/text/email links. Each override adds a line to "Families to tell" (Overview + count dot on the Admin tab) until ticked off.
   - **Sign-in log, per email:** every parent signs in and checks off ("I've seen our shifts") with their own email, so one parent can't sign off for both. Sign-ins page: meters, filter chips (never signed in / not checked off …), per-parent ✅/⬜ pills, "Copy these emails" button, recent sign-ins/page views.
