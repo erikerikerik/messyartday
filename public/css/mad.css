@@ -50,7 +50,8 @@ button { cursor: pointer; }
 .nav a { font-weight: 850; text-decoration: none; padding: 8px 14px; border-radius: 99px; border: 2px solid transparent; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
 .nav a:hover { border-color: var(--edge); }
 .nav a[aria-current="page"] { background: var(--ink); color: var(--paper); }
-.who { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+.who { margin-left: auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+.who > span:not(.avatar) { overflow-wrap: anywhere; }
 .who .avatar { font-size: 26px; }
 .who .signout { margin-left: 4px; background: transparent; border: 2px solid var(--edge); border-radius: 99px; padding: 4px 10px; font: inherit; font-size: 13px; font-weight: 800; color: var(--ink); cursor: pointer; white-space: nowrap; }
 .who .signout:hover, .who .signout:focus-visible { background: var(--yellow); }
@@ -179,6 +180,7 @@ main { max-width: 1600px; margin: auto; padding: 18px; }
 @media (max-width: 900px) {
   .grid2 { grid-template-columns: 1fr; }
   .header .row { flex-wrap: wrap; gap: 8px 12px; }
+  .who { max-width: 100%; }
   .nav { order: 3; flex-basis: 100%; }
   :root { --col: 168px; }
 }

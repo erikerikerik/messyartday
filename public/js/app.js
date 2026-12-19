@@ -13,7 +13,7 @@ import { snakeBoard } from './snake.js';
 import { renderAdmin, tellFamilies } from './admin.js';
 import { renderCommittee, myJobsSection } from './committee.js';
 import { getSession, markApplied, signOut } from './session.js';
-import { themeSwitch, isCalm } from './theme.js';
+import { themePicker, isCalm } from './theme.js';
 
 const $ = (sel) => document.querySelector(sel);
 const ui = {
@@ -77,11 +77,11 @@ async function renderHeader(route) {
     ),
     me.family && h('button', { class: 'bell', type: 'button', 'aria-label': `${unread} new alerts`, onclick: () => { location.hash = '#/mine'; } },
       '🔔', unread ? h('span', { class: 'count' }, unread) : null),
-    themeSwitch(),
     h('div', { class: 'who' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, me.family ? me.family.icon : me.role === 'owner' ? '🗝️' : '🧭'),
       h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null),
-      h('button', { class: 'signout', type: 'button', title: 'Sign out of this device', onclick: () => { stopPlacing(); signOut(); location.href = '../'; } }, '🚪 Sign out')),
+      h('button', { class: 'signout', type: 'button', title: 'Sign out of this device', onclick: () => { stopPlacing(); signOut(); location.href = '../'; } }, '🚪 Sign out'),
+      themePicker()),
   );
 }
 

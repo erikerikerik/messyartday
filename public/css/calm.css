@@ -1,19 +1,10 @@
-/* Calm theme: plain, high contrast, no motion. Turned on by the Playful/Calm switch (js/theme.js).
+/* Calm theme: plain, high contrast, no motion. Turned on by the Playful/Calm picker (js/theme.js).
    At most 18 colors; tests/e2e/theme.cjs fails if a 19th shows up. Scope: docs/scope-calm-mode.md
    Palette: #ffffff #f4f5f6 #1a1a1a #4f565d #c4c9ce | blue #1f5fbf #e7f0fb | green #1e6e31 #e6f4ea
             amber #7a4f00 #fff4d6 | red #b3261e #fde7e5 | area stripes #b88a00 #3d8b3d #2f80c2 #6f55c9 #c2477a */
 
-/* ---- The switch (both themes) ---- */
-.theme-switch { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 4px 10px; border: 2px solid var(--edge); border-radius: 99px;
-  background: var(--white); color: var(--ink); font: inherit; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
-.theme-switch .ts-track { position: relative; width: 38px; height: 22px; border-radius: 99px; border: 2px solid var(--ink); background: var(--yellow); flex: none; }
-.theme-switch .ts-knob { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--ink); transition: left .15s; }
-.theme-switch[aria-checked="false"] .ts-knob { left: 18px; }
-.theme-switch[aria-checked="true"] .ts-calm, .theme-switch[aria-checked="false"] .ts-play { opacity: .55; font-weight: 700; }
-@media (max-width: 700px) { .theme-switch .ts-word-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .theme-switch { padding: 4px 8px; gap: 5px; } }
 .nav-actions .btn { white-space: nowrap; }
 @media (max-width: 1100px) { .navlinks { gap: 14px; } }
-@media print { .theme-switch { display: none !important; } }
 
 @media screen {
 html[data-theme="calm"] {
@@ -99,7 +90,6 @@ html[data-theme="calm"] :where(.art)::before { display: none; }
 html[data-theme="calm"] .hero-photo, html[data-theme="calm"] .about-photo .art { border-radius: 16px; }
 html[data-theme="calm"] :is(.activity, .gallery-item, .metric, .info-card, .support-card, .modal, .about, .visit) { border-radius: 16px; }
 html[data-theme="calm"] .hero-note { background: #f4f5f6; margin-inline: 0; }
-html[data-theme="calm"] .theme-switch .ts-track { background: #ffffff; border-color: #1a1a1a; }
 }
 
 .look-picker { position: relative; flex: none; }
@@ -109,6 +99,7 @@ html[data-theme="calm"] .theme-switch .ts-track { background: #ffffff; border-co
 }
 .look-trigger:is(:hover, [aria-expanded="true"]) { background: var(--yellow); }
 #look-options {
+  width: max-content; white-space: nowrap;
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 2;
   display: flex; gap: 4px; padding: 5px; background: var(--white);
   border: 2px solid var(--edge); border-radius: 30px; box-shadow: 3px 4px 0 var(--ink);

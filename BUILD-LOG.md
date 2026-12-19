@@ -46,7 +46,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- 2026-12-19 13:09 PT · Codex · Match board style picker to the front page after Sign out.
+- (nothing)
 
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
@@ -81,6 +81,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
 
 ## Done
+- 2026-12-19 13:12 PT · Codex (started 13:09 PT) · Shared the front-page 👀 picker with the board after Sign out. Verified hover, theme changes, navigation and 390px/1280px layout on mad.silicalayer.ai (Worker version d0f73ae2).
 - 2026-12-19 13:02 PT · Codex · Deployed 83db049 to mad-demo (version c6ac1654-1d9c-458a-9880-4458a1112482). Verified the live hover picker, Calm sign-in, two dark green placement checks, Playful toggle and sign-out. Rebuilt 10 deployment-only AVIF assets from the original offline mk2 HTML (640px wide, quality 42), with guide images linked to the pinned GitHub commit. Keep event photos out of Git.
 - 2026-12-19 12:54 PT · Codex (started 12:52 PT) · Removed duplicate visit CTA, added 👀 style chooser after Sign in with delayed hover, eased reveal, touch and keyboard controls. Calm placements now have green fills and white ticks. Node interaction checks passed. Browser suite and live deployment pending.
 - 2026-12-19 12:37 PT · Codex (started 12:34 PT) · README and INSTALL.md cover static hosting and the Cloudflare deploy button. Playful starts both pages unless Calm was saved. Scoped storage per folder. Three Node install tests passed. Live gallery requires separate deployment assets.

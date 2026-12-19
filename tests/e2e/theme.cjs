@@ -113,7 +113,8 @@ async function check(p, name) {
 
     await p.goto(`${BASE}/board/#/mine`); await p.waitForTimeout(600);
     if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'calm') fail('board did not pick up Calm');
-    if (await p.locator('.theme-switch[aria-checked="false"]').count() !== 1) fail('board: switch missing or wrong state');
+    if (await p.locator('.who .signout + .look-picker:last-child').count() !== 1) fail('board: picker must follow Sign out');
+    if (await calm.getAttribute('aria-pressed') !== 'true') fail('board: Calm should be selected');
     await check(p, 'my shifts');
     const filled = await p.locator('.progress i.on').evaluateAll(items => items.every(el =>
       getComputedStyle(el).backgroundColor === 'rgb(30, 110, 49)' &&
@@ -128,7 +129,9 @@ async function check(p, name) {
       if (name === 'board') await p.screenshot({ path: path.join(OUT, 'calm-board-1280.png') });
     }
     // And back: one tap restores Playful.
-    await p.locator('.theme-switch').click();
+    await eyes.hover();
+    await p.waitForSelector('#look-options:not([inert])', { state: 'attached' });
+    await p.locator('[data-look="playful"]').click();
     if (await p.evaluate(() => document.documentElement.dataset.theme) !== 'playful') fail('switch did not go back to Playful');
     await p.context().close();
   }
@@ -152,6 +155,10 @@ async function check(p, name) {
     if (menuRight > 390) fail(`front page Menu button is cut off at 390 (right edge ${menuRight})`);
     await p.screenshot({ path: path.join(OUT, 'calm-front-390.png') });
     await p.goto(`${BASE}/board/#/mine`); await p.waitForTimeout(600);
+    await p.locator('.look-trigger').tap();
+    const boardBox = await p.locator('#look-options').boundingBox();
+    if (!boardBox || boardBox.height > 70 || boardBox.x < 0 || boardBox.x + boardBox.width > 390) fail('board picker outside phone viewport');
+    await p.locator('[data-look="calm"]').tap();
     const scroll2 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (scroll2 > 0) fail(`board scrolls sideways by ${scroll2}px at 390`);
     await p.screenshot({ path: path.join(OUT, 'calm-mine-390.png'), fullPage: true });
