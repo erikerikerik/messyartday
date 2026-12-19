@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Coordinator guide · MAD Shift Board</title>
+<script src="../js/theme-boot.js"></script>
 <link rel="stylesheet" href="help.css">
 <script src="help.js" defer></script>
 </head>
@@ -16,10 +17,17 @@
 </div></header>
 
 <main class="wrap">
+  <nav class="guide-links" aria-label="Shift board links">
+    <a href="../">Event home</a>
+    <a href="../board/">Open the board</a>
+    <a href="parents.html">Parent guide</a>
+  </nav>
   <div class="hero">
     <p class="eyebrow">Messy Art Day shift board · for the MAD coordinator</p>
-    <h1>Run MAD from <span class="messy">one place.</span></h1>
+    <h1>The <span class="messy">coordinator’s guide.</span></h1>
     <p class="lead">The shift board holds the volunteer schedule. The Committee board holds the planning jobs. Families do most of the shuffling themselves, and the app shows you the gaps.</p>
+    <p>On the <a href="../">event page</a>, choose <b>Sign in</b> and enter <b>coordinator@example.com</b> with PIN <b>123456</b>. Already on the board? Choose the coordinator under <b>View as</b>, then open <b>Admin</b>.</p>
+    <p><b>Practice only.</b> Use made-up details. Changes stay in this browser. Other devices won’t see them, and the demo sends no email.</p>
   </div>
 
   <ul class="toc" aria-label="In this guide">
@@ -32,8 +40,10 @@
     <li><a href="#families"><span class="i">👪</span>Families</a></li>
     <li><a href="#board"><span class="i">🗂️</span>Moving cards</a></li>
     <li><a href="#sheet"><span class="i">📊</span>Spreadsheet</a></li>
+    <li><a href="#recovery"><span class="i">↩</span>Undo an upload</a></li>
     <li><a href="#team"><span class="i">🤝</span>Team and Activity</a></li>
     <li><a href="#committee"><span class="i">📋</span>Committee board</a></li>
+    <li><a href="#style"><span class="i">👀</span>Playful or Calm</a></li>
     <li><a href="#faq"><span class="i">❓</span>Questions</a></li>
   </ul>
 
@@ -52,6 +62,7 @@
         <tr><td>Update a job's status, notes, to-dos</td><td class="c">–</td><td class="c">own jobs</td><td class="c">–</td><td class="c">✅</td><td class="c">✅</td><td class="c">✅</td></tr>
         <tr><td>Add jobs, roles, dates, owners</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td><td class="c">✅</td><td class="c">✅</td></tr>
         <tr><td>Delete jobs and roles, invite viewers</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td><td class="c">✅</td></tr>
+        <tr><td>Apply or undo uploads, delete stations or families</td><td>–</td><td>–</td><td>–</td><td>–</td><td>✅</td><td>✅</td></tr>
         <tr><td>Choose the admin and co-admins</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td></tr>
       </tbody>
     </table>
@@ -68,14 +79,14 @@
         <li><b>Set up the stations</b> and their time slots on <a href="#stations">🎪 Stations</a>. Start from last year's template.</li>
         <li><b>Load the families</b> on <a href="#families">👪 Families</a>, or upload ECPC's family list on <a href="#sheet">📊 Spreadsheet</a>. Each family has a number of shifts it owes.</li>
         <li><b>Fill the board.</b> Cards are placed into spots. The empty ones show as open spots on the Overview.</li>
-        <li><b>Invite the parents.</b> Each parent gets an email with the link and their own PIN.</li>
+        <li><b>Practice as a parent.</b> Switch with View as, check off the shifts, then switch back to review Sign-ins.</li>
         <li><b>Watch the check-offs</b> on <a href="#signins">👀 Sign-ins</a> and nudge the stragglers. Families fix their own conflicts with moves and swaps.</li>
         <li><b>3 days before each shift, it locks.</b> From then on only you and the co-admins can move cards.</li>
         <li><b>Event weekend.</b> Print the sign-in sheets for each station. Parents sign when they arrive.</li>
         <li><b>Afterwards</b>, save the stations as a template for next year.</li>
       </ol>
     </div>
-    <div class="soon"><b>🛠️</b><div><b>Still being built:</b> the PIN invite emails, the automatic first placement of cards, the per-station printed sign-in sheets, and the end-of-season archive. Everything else in this guide works in the practice version today.</div></div>
+    <div class="soon"><b>🛠️</b><div><b>Still being built:</b> the PIN invite emails, the automatic first placement of cards, the per-station printed sign-in sheets, and the end-of-season archive. For now, print the Board tab from the workbook.</div></div>
   </section>
 
   <!-- weekly -->
@@ -112,13 +123,13 @@
       <p>Every parent signs in with their own email and taps <b>✓ I’ve seen our shifts</b>. A family only counts as done when <b>every</b> parent has.</p>
       <div class="legend">
         <div><span class="sw">⬜</span><span><b>Never signed in</b></span></div>
-        <div><span class="sw">👀</span><span><b>Looked, not checked off</b></span></div>
+        <div><span class="sw">👀</span><span><b>Signed in, not checked off</b></span></div>
         <div><span class="sw">✅</span><span><b>Checked off</b>, with the date</span></div>
         <div><span class="sw">🔁</span><span><b>Shifts changed</b> since they checked off: they need to look again</span></div>
       </div>
       <p class="gap-top">Use the filter buttons to see one group, then <b class="k">📋 Copy emails still to check off</b> to paste them into a reminder.</p>
     </div>
-    <div class="tip"><b>🔁</b><div><b>Moves reset the check-off.</b> When a family's card moves (by a swap, or by you), their check-off is cleared, so nobody can say they never saw the new time.</div></div>
+    <div class="tip"><b>🔁</b><div><b>Moves reset the check-off.</b> When a family's card moves (by a swap, or by you), their check-off is cleared, so each parent can confirm the new time. A visit alone doesn’t prove anyone read it.</div></div>
   </section>
 
   <!-- stations -->
@@ -127,7 +138,7 @@
     <figure><img src="img/c-stations.jpg" alt="Stations page grouped by area: each station card shows its icon, how many spots are filled, its time slots, and Edit and Delete buttons" loading="lazy"></figure>
     <div class="panel">
       <ul class="ticks">
-        <li><b class="k g">➕ Add a station</b>: name, icon, area, and which time slots it needs, with how many people in each.</li>
+        <li><b class="k g">➕ Add a station</b>: name, icon, area, and which time slots it needs, with how many people in each. Open spots appear automatically. Families use <b>Place it</b> or <b>Move</b> to choose eligible spots. Adding a station doesn’t assign anyone.</li>
         <li><b class="k">✏️ Edit</b> to change it. If you take away spots that families are in, those cards go back to the families' trays and you're told how many.</li>
         <li><b class="k">🗑️ Delete</b> asks first, and there's an <b>Undo</b>.</li>
         <li><b class="k">💾 Save these stations as a template</b> keeps this year's layout to start from next year.</li>
@@ -173,7 +184,21 @@
         <li><b>Upload</b> an .xlsx (from this site, Excel or Google Sheets) or a .csv family list. <b>Nothing changes until you've seen a preview and pressed Apply.</b></li>
       </ul>
     </div>
-    <div class="tip"><b>💡</b><div>So you can still hand a spreadsheet to a volunteer who prefers one. The site stays the master copy, and the serial stops an old file from quietly overwriting newer changes.</div></div>
+    <h3 class="gap-top">What can I edit in Google Sheets?</h3>
+    <p>Open the workbook in Sheets. Edit <b>Families</b> and <b>Stations</b> only. Keep the serial in the first row and leave Site ID blank for new rows. Download an Excel (.xlsx) copy and upload it under <b>Admin → Spreadsheet</b>. Convert old .xls files first. Live Google Sheets sync is planned.</p>
+    <p>In the preview, check <b>Missing from the sheet</b> before approving removals. For <b>Changed in both places</b>, choose <b>Site</b> or <b>Sheet</b> for each field. Tick only the changes you want and review the count on <b>Apply</b>.</p>
+    <h3>Who needs follow-up?</h3>
+    <p>Filter <b>Committee jobs</b> by <b>Follow up</b>. Look in <b>Committee families</b> for contacts and <b>Committee roles</b> for vacancies. These tabs, <b>Board</b> and <b>Sign-ins</b> are for review. Make those changes on the site. Keep the workbook private.</p>
+  </section>
+
+  <section class="step" id="recovery">
+    <div class="step-head"><span class="num">↩</span><h2>Undo a spreadsheet upload</h2></div>
+    <div class="panel yellow"><ol class="how">
+      <li><b>Pause edits.</b> Before applying changes the demo saves a dated copy. Later board edits can block undo to protect newer work.</li>
+      <li>In the same browser, open <b>Admin → Spreadsheet → Upload history</b>. Check the latest filename, time, uploader and counts. <b>Earlier uploads</b> shows older entries. This browser keeps the last 20 applied uploads.</li>
+      <li>As admin or owner, select <b>Undo upload</b> and confirm. You can undo up to three consecutive uploads, newest first. Check the affected families and stations before trying a corrected file.</li>
+    </ol></div>
+    <p class="gap-top">If undo is unavailable, download the current workbook and compare it with your earlier copy. Correct only the affected rows and review the preview again. <b>Reset demo</b> and clearing site data both erase local backups.</p>
   </section>
 
   <!-- team -->
@@ -246,14 +271,20 @@
   </section>
 
   <!-- faq -->
+  <section class="step" id="style">
+    <div class="step-head"><span class="num">👀</span><h2>Playful or Calm</h2></div>
+    <p>On the event page or board, tap the eyes at the far right or hover over them. Choose <b>Calm</b> for simpler lettering and less motion. Switch back to <b>Playful</b> for the original colors and movement. Your shifts stay the same.</p>
+    <p>This browser remembers your choice. Pictures in this guide show Playful. Some earlier screenshots may look a little different.</p>
+  </section>
+
   <section class="step" id="faq">
     <div class="step-head"><span class="num">❓</span><h2>Questions</h2></div>
     <details><summary>A parent says they never saw their new shift.</summary><p>Open <b>👀 Sign-ins</b>. If their family's card moved, it shows 🔁 and the date of the change, and their earlier check-off was cleared. <b>📜 Activity</b> shows who moved it.</p></details>
     <details><summary>Someone can't make it this weekend.</summary><p>Their shift is locked, so they can't change it. Ask them to find a cover, then move the card yourself on the board (or put the cover family's card there).</p></details>
     <details><summary>A parent lost their PIN.</summary><p>You’ll be able to send it again or reset it from their family. (This arrives with the PIN invite emails, which are still being built.)</p></details>
-    <details><summary>Can two of us work on it at once?</summary><p>Yes. Ask ECPC (admin@ecpckids.com) to make your helper a co-admin.</p></details>
+    <details><summary>Can two of us work on it at once?</summary><p>The demo keeps separate copies in different browsers. Use View as in the same browser to practice a handoff.</p></details>
     <details><summary>Next year's coordinator takes over.</summary><p>ECPC's root account makes them the admin. They start from this year's station template, so nothing has to be rebuilt.</p></details>
-    <details><summary>I made a mistake.</summary><p>Most changes show an <b>Undo</b> straight away. For anything else, <b>📜 Activity</b> shows what it was before.</p></details>
+    <details><summary>I made a mistake.</summary><p>For spreadsheets, see <a href="#recovery">Undo an upload</a>. Most other changes show an <b>Undo</b> straight away. For anything else, <b>📜 Activity</b> shows what it was before.</p></details>
   </section>
 </main>
 

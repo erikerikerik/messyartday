@@ -42,7 +42,9 @@ function renderDemoBar() {
   const clockNow = api.demo.clock();
   $('#demo-bar').replaceChildren(
     h('span', { class: 'tag' }, 'DEMO'),
-    h('span', {}, 'Pretend families. Nothing here is real.'),
+    h('span', {}, 'Practice only. ',
+      h('a', { href: isAdmin() ? '../help/coordinator.html' : '../help/parents.html', target: '_blank', rel: 'noopener' },
+        isAdmin() ? 'Coordinator guide' : 'Parent guide')),
     h('label', {}, 'View as',
       h('select', { 'aria-label': 'View as', onchange: (e) => { stopPlacing(); api.demo.viewAs(Number(e.target.value)); refresh(); } },
         ['Team', 'Parents'].map((g) => h('optgroup', { label: g === 'Team' ? 'Coordinators' : 'Parents (each signs in on their own)' },
