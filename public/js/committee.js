@@ -5,7 +5,7 @@
 import { api } from './api.js';
 import { h, whenLabel } from './util.js';
 import { modal, toast } from './ui.js';
-import { formDialog, field, val, iconPicker } from './admin.js';
+import { formDialog, field, val, iconPicker, addBox } from './admin.js';
 
 export const JOB_STATUS = {
   todo: { label: 'Not started', icon: '⬜' },
@@ -128,13 +128,14 @@ export async function renderCommittee(ctx) {
     };
     const jobs = b.jobs.filter(pick);
     const groups = new Map();
+    const presets = new Map();
     if (ui.group === 'role') {
-      for (const r of b.roles) groups.set(`${r.icon} ${r.name}`, []);
-      groups.set('No role', []);
+      for (const r of b.roles) { groups.set(`${r.icon} ${r.name}`, []); presets.set(`${r.icon} ${r.name}`, [`New job for ${r.name}`, { roleId: r.id }]); }
+      groups.set('No role', []); presets.set('No role', ['New job with no role', { roleId: null }]);
       for (const j of jobs) groups.get(j.role ? `${j.role.icon} ${j.role.name}` : 'No role').push(j);
     } else {
-      for (const m of b.months) groups.set(m, []);
-      groups.set('No month', []);
+      for (const m of b.months) { groups.set(m, []); presets.set(m, [`New job in ${m}`, { month: m }]); }
+      groups.set('No month', []); presets.set('No month', ['New job with no month', { month: '' }]);
       for (const j of jobs) groups.get(groups.has(j.month) && j.month ? j.month : 'No month').push(j);
     }
     const out = [];
@@ -145,7 +146,8 @@ export async function renderCommittee(ctx) {
       out.push(h('section', { class: 'cgroup' },
         h('h2', {}, name, h('small', {}, ` ${js.length} job${js.length === 1 ? '' : 's'}`,
           late ? h('span', { class: 'cflag late' }, `⏰ ${late} late`) : null, gaps ? h('span', { class: 'cflag gap' }, `⚠️ ${gaps} nobody`) : null)),
-        js.map((j) => jobRow(j, b))));
+        js.map((j) => jobRow(j, b)),
+        acc.canAdd && addBox(presets.get(name)[0], () => jobDialog(null, b, presets.get(name)[1]), { slim: true })));
     }
     list.replaceChildren(...(out.length ? out : [h('p', { class: 'empty-note' }, ui.filter === 'late' ? 'Nothing is late. 🎉' : ui.filter === 'gaps' ? 'Every open job has someone on it. 🎉' : 'No jobs match.')]));
   }
@@ -219,11 +221,11 @@ function historyBox(jobId) {
   return box;
 }
 
-async function jobDialog(j, b) {
+async function jobDialog(j, b, preset = {}) {
   const full = b.level === 'manage' || b.level === 'edit';
   const isNew = !j;
   if (!isNew && !j.canEdit) return readOnlyJob(j);
-  const job = j || { title: '', roleId: ui.roleId ? Number(ui.roleId) : null, month: '', what: '', ownerFamilyIds: [], due: '', hard: false, status: 'todo', state: '', next: '', outcome: '', todos: [] };
+  const job = j || { title: '', roleId: ui.roleId ? Number(ui.roleId) : null, month: '', what: '', ownerFamilyIds: [], due: '', hard: false, status: 'todo', state: '', next: '', outcome: '', todos: [], ...preset };
   const r = await formDialog({
     icon: isNew ? '📋' : JOB_STATUS[job.status].icon,
     title: isNew ? 'New committee job' : job.title,
@@ -294,14 +296,14 @@ function rolesPanel(b, acc) {
   const committee = b.roles.filter((r) => r.group !== 'floater');
   const floaters = b.roles.filter((r) => r.group === 'floater');
   return h('div', {},
-    h('section', { class: 'cgroup' }, h('h2', {}, 'Committee', h('small', {}, ` ${committee.length} roles`)), h('div', { class: 'croles' }, committee.map(card))),
-    h('section', { class: 'cgroup' }, h('h2', {}, 'Floaters & family jobs', h('small', {}, ' not on the committee, but they see their jobs')), h('div', { class: 'croles' }, floaters.map(card))),
+    h('section', { class: 'cgroup' }, h('h2', {}, 'Committee', h('small', {}, ` ${committee.length} roles`)), h('div', { class: 'croles' }, committee.map(card), acc.canAdd && addBox('New committee role', () => roleDialog(null, b, { group: 'committee' }), { slim: true }))),
+    h('section', { class: 'cgroup' }, h('h2', {}, 'Floaters & family jobs', h('small', {}, ' not on the committee, but they see their jobs')), h('div', { class: 'croles' }, floaters.map(card), acc.canAdd && addBox('New floater or family job', () => roleDialog(null, b, { group: 'floater' }), { slim: true }))),
     acc.canAdd ? h('button', { type: 'button', class: 'btn green', onclick: () => roleDialog(null, b) }, '＋ New role') : null);
 }
 
-async function roleDialog(r, b) {
+async function roleDialog(r, b, preset = {}) {
   const isNew = !r;
-  const role = r || { name: '', icon: '📌', group: 'committee', familyIds: [] };
+  const role = r || { name: '', icon: '📌', group: 'committee', familyIds: [], ...preset };
   const res = await formDialog({
     icon: role.icon, title: isNew ? 'New role' : role.name, wide: true,
     intro: role.everyone ? 'This one is built in: it means everyone who holds a role.' : 'The families who hold a role see the Committee board and can update its jobs. Leave it empty if nobody has it yet.',

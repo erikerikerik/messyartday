@@ -210,8 +210,8 @@ function meter(label, n, of, color) {
 }
 
 // A big dashed "+" tile at the end of a grid: the obvious way to add one more.
-function addBox(label, onclick) {
-  return h('button', { class: 'add-box', type: 'button', 'aria-label': label, title: label, onclick },
+export function addBox(label, onclick, { slim = false } = {}) {
+  return h('button', { class: `add-box${slim ? ' slim' : ''}`, type: 'button', 'aria-label': label, title: label, onclick },
     h('span', { class: 'add-plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'add-label' }, label));
 }
 
@@ -644,12 +644,12 @@ async function team() {
     t.canEdit && h('button', { class: 'btn small ghost danger', type: 'button', onclick: async () => {
       if (await modal({ icon: '✋', title: `Remove ${m.name} as ${m.role === 'admin' ? 'admin' : 'co-admin'}?`, body: [h('p', {}, m.family ? 'They stay a parent in their family.' : 'They won’t be able to sign in any more.')], actions: [{ label: 'Remove role', value: true, kind: 'danger' }, { label: 'Keep', value: false }] })) run(() => api.admin.setRole(m.email, 'parent'), { undo: false });
     } }, 'Revoke'));
-  const addForm = () => formDialog({
+  const addForm = (preset = 'coadmin') => formDialog({
     icon: '🗝️', title: 'Give someone a role',
     intro: 'If they’re a parent, use the email they sign in with. The admin runs MAD this year; co-admins help with the board.',
     build: () => [field('Email', h('input', { type: 'email', name: 'email', placeholder: 'name@example.com' })),
-      h('label', { class: 'check big-check' }, h('input', { type: 'radio', name: 'role', value: 'coadmin', checked: true }), h('span', {}, '🤝 Co-admin: board moves and overrides, add and edit stations and families, download the spreadsheet')),
-      h('label', { class: 'check big-check' }, h('input', { type: 'radio', name: 'role', value: 'admin' }), h('span', {}, '🧭 Admin: all of that, plus deleting, uploading spreadsheets and templates. Only one admin at a time.'))],
+      h('label', { class: 'check big-check' }, h('input', { type: 'radio', name: 'role', value: 'coadmin', checked: preset !== 'admin' }), h('span', {}, '🤝 Co-admin: board moves and overrides, add and edit stations and families, download the spreadsheet')),
+      h('label', { class: 'check big-check' }, h('input', { type: 'radio', name: 'role', value: 'admin', checked: preset === 'admin' }), h('span', {}, '🧭 Admin: all of that, plus deleting, uploading spreadsheets and templates. Only one admin at a time.'))],
     submitLabel: '✓ Give role',
     submit: async (form) => {
       const role = form.querySelector('[name=role]:checked').value;
@@ -664,8 +664,10 @@ async function team() {
         h('span', {}, h('b', {}, t.owner), h('small', {}, 'Root account. Above everyone, including whoever built this site. Hard-baked: it can’t be removed or changed.'))),
       h('p', { class: 'form-intro' }, t.canEdit ? 'You’re signed in as root, so you can give and take away the roles below.' : `Only ${t.owner} can change the team. Ask ECPC if someone needs a role.`)),
     h('div', { class: 'grid2' },
-      h('section', { class: 'panel yellow-ish' }, h('h2', {}, '🧭 Admin'), admins.length ? h('ul', { class: 'team' }, admins.map(person)) : h('p', { class: 'empty-note' }, 'Nobody yet.')),
-      h('section', { class: 'panel blue' }, h('h2', {}, '🤝 Co-admins'), co.length ? h('ul', { class: 'team' }, co.map(person)) : h('p', { class: 'empty-note' }, 'Nobody yet.'))),
+      h('section', { class: 'panel yellow-ish' }, h('h2', {}, '🧭 Admin'), admins.length ? h('ul', { class: 'team' }, admins.map(person)) : h('p', { class: 'empty-note' }, 'Nobody yet.'),
+        t.canEdit && addBox(admins.length ? 'Pick a new admin' : 'Pick the admin', () => addForm('admin'), { slim: true })),
+      h('section', { class: 'panel blue' }, h('h2', {}, '🤝 Co-admins'), co.length ? h('ul', { class: 'team' }, co.map(person)) : h('p', { class: 'empty-note' }, 'Nobody yet.'),
+        t.canEdit && addBox('Add a co-admin', () => addForm('coadmin'), { slim: true }))),
     t.canEdit && h('button', { class: 'btn green', type: 'button', onclick: addForm }, '➕ Give someone a role'),
   ];
 }
