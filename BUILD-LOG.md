@@ -49,6 +49,8 @@ _(nothing)_
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
    - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
+0b. **Bug seen on the live site (desktop 1280px):** the "✕ No thanks" button of the Otter family's incoming request floats at the top-left over the demo bar instead of sitting in the request card next to Accept / Move mine. Probably a positioning or wrapping issue in that card's action row in `mad.css`. Screenshot check after fixing.
+0c. FYI: the silicalayer.ai zone injects Cloudflare's bot-challenge script and the Web Analytics beacon into HTML. Our CSP blocks both (two console errors), and the app is unaffected. These are zone-wide settings, so we leave them alone (scope rule).
 1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
 2. **T1.9 timeline scrubber** (`06` §6): All day → snapshot ("2 of 2" per station, red when short), Now marker on Apr 18, Follow now.
 3. **T1.15 printables** with Signature + Time-in columns (Erik's hand-sign requirement).
