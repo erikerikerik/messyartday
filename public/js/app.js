@@ -46,7 +46,7 @@ function renderDemoBar() {
       h('a', { href: isAdmin() ? '../help/coordinator.html' : '../help/parents.html', target: '_blank', rel: 'noopener' },
         isAdmin() ? 'Coordinator guide' : 'Parent guide')),
     h('label', {}, 'View as',
-      h('select', { 'aria-label': 'View as', onchange: (e) => { stopPlacing(); api.demo.viewAs(Number(e.target.value)); refresh(); } },
+      h('select', { 'aria-label': 'View as', onchange: (e) => { stopPlacing(); if (!api.demo.viewAs(Number(e.target.value))) toast('This account is temporarily locked. Try again later.', { bad: true }); refresh(); } },
         ['Team', 'Parents'].map((g) => h('optgroup', { label: g === 'Team' ? 'Coordinators' : 'Parents (each signs in on their own)' },
           viewers.filter((v) => v.group === g).map((v) => h('option', { value: v.id, selected: v.id === me.user.id }, v.label)))))),
     h('label', {}, 'Clock',
@@ -628,9 +628,9 @@ function boot() {
   api.onChange(() => { if (!ui.placing && !drag.active && !document.querySelector('dialog[open]')) refresh(); });
   if (!s.applied && api.demo?.signInAs) {
     const r = api.demo.signInAs(s.email);
+    if (!r.matched) { signOut(); location.replace('../'); return; }
     markApplied();
-    refresh().then(() => toast(r.matched ? `Welcome! You're signed in as ${s.email}.`
-      : `Welcome, ${s.email}! Demo: you're seeing the board as ${r.label}. Switch people with “View as” at the top.`));
+    refresh().then(() => toast(`Welcome! You're signed in as ${s.email}.`));
     return;
   }
   refresh();

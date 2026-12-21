@@ -1,6 +1,5 @@
 // Public front page: menu, pop-ups, gallery, and the sign-in that leads to the board.
-// Demo rules: any email + any 6 digits signs in. Anything else is a wrong PIN.
-// The real app checks the PIN on the server (blueprint 09: rate limits, lockout).
+import { lockedUntil, accountEmail } from './pin-lock.js';
 import { getSession, setSession, signOut } from './session.js';
 import { themePicker } from './theme.js';
 
@@ -10,8 +9,6 @@ $('.signin-btn').after(themePicker());
 
 const OWNER = 'admin@ecpckids.com';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MAX_TRIES = 5;
-const LOCK_SECONDS = 60;
 
 // ------------------------------------------------------------------ where to go after sign-in
 const params = new URLSearchParams(location.search);
@@ -86,7 +83,7 @@ $('#next').addEventListener('click', () => showPhoto(index + 1));
 const signin = $('#signin');
 const emailIn = $('#signin-email'), pinIn = $('#signin-pin'), alertBox = $('#signin-alert');
 const submitBtn = $('#signin-submit');
-let wrong = 0, lockedUntil = 0, lockTimer = null;
+let lockTimer = null, checking = false;
 
 function pane(name) {
   $$('.signin-pane', signin).forEach((p) => { p.hidden = p.dataset.pane !== name; });
@@ -112,14 +109,15 @@ function syncOwner() {
 
 function openSignin(reason) {
   if (getSession()) { location.href = boardUrl(); return; }
-  $('#signin-sub').textContent = reason || 'Use the email the school has for you and the 6-digit PIN from your Messy Art Day invite.';
+  $('#signin-sub').textContent = reason || 'Use a practice account and the six-digit PIN shown below.';
   alertBox.hidden = true; fieldError(emailIn, '');
   $$('.signin-pane', signin).forEach((p) => { p.hidden = p.dataset.pane !== 'signin'; });
+  syncOwner(); syncLock();
   openModal(signin, emailIn.value ? pinIn : emailIn);
 }
 $$('[data-signin]').forEach((b) => b.addEventListener('click', () => openSignin()));
 
-emailIn.addEventListener('input', () => { syncOwner(); if (emailIn.getAttribute('aria-invalid') === 'true' && EMAIL_RE.test(emailIn.value.trim())) fieldError(emailIn, ''); });
+emailIn.addEventListener('input', () => { syncOwner(); syncLock(); if (emailIn.getAttribute('aria-invalid') === 'true' && EMAIL_RE.test(emailIn.value.trim())) fieldError(emailIn, ''); });
 pinIn.addEventListener('input', () => { pinIn.value = pinIn.value.replace(/\D/g, '').slice(0, 6); });
 $('#show-pin').addEventListener('click', (e) => {
   const show = pinIn.type === 'password';
@@ -129,45 +127,81 @@ $('#show-pin').addEventListener('click', (e) => {
 });
 $('#owner-send').addEventListener('click', () => { $('#owner-sent').hidden = false; pinIn.focus(); });
 
-function lockCountdown() {
-  const left = Math.ceil((lockedUntil - Date.now()) / 1000);
-  if (left <= 0) {
-    clearInterval(lockTimer); lockTimer = null; wrong = 0;
-    submitBtn.disabled = false; submitBtn.textContent = 'Sign in →';
-    showAlert('🔓 You can try again now.', 'info');
+function syncLock() {
+  clearInterval(lockTimer);
+  lockTimer = null;
+  if (checking) return;
+  alertBox.hidden = true;
+  submitBtn.disabled = false;
+  submitBtn.textContent = 'Sign in →';
+  let until;
+  try { until = lockedUntil(emailIn.value); }
+  catch {
+    submitBtn.disabled = true;
+    showAlert('This demo needs browser storage to sign in. Check your browser settings.');
     return;
   }
-  submitBtn.disabled = true; submitBtn.textContent = `Locked · ${left}s`;
+  if (!until) return;
+  const end = new Date(until).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  showAlert(`🔒 Four incorrect attempts. Try again ${end}. Other accounts can still sign in.`);
+  submitBtn.disabled = true;
+  const tick = () => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    if (left <= 0) {
+      syncLock();
+      if (!submitBtn.disabled) showAlert('You can try again now.', 'info');
+      return;
+    }
+    const pad = n => String(n).padStart(2, '0');
+    const hours = Math.floor(left / 3600);
+    submitBtn.textContent = 'Locked · ' + (hours ? hours + ':' : '') + pad(Math.floor(left / 60) % 60) + ':' + pad(left % 60);
+  };
+  lockTimer = setInterval(tick, 1000);
+  tick();
 }
+window.addEventListener('storage', e => {
+  if (!signin.hidden && (!e.key || e.key.includes('mad.pin-lock.'))) syncLock();
+});
+window.addEventListener('pageshow', () => { if (!signin.hidden) syncLock(); });
 
-$('#signin-form').addEventListener('submit', (e) => {
+$('#signin-form').addEventListener('submit', async (e) => {
   e.preventDefault();
-  if (Date.now() < lockedUntil) return;
+  if (checking || submitBtn.disabled) return;
   const email = emailIn.value.trim();
-  if (!email) { fieldError(emailIn, 'Type your email first.'); emailIn.focus(); return; }
-  if (!EMAIL_RE.test(email)) { fieldError(emailIn, 'That doesn’t look like an email address. Check for a typo.'); emailIn.focus(); return; }
+  if (!EMAIL_RE.test(email)) { fieldError(emailIn, 'Enter a valid email address.'); emailIn.focus(); return; }
   fieldError(emailIn, '');
   const word = isOwner() ? 'code' : 'PIN';
-  submitBtn.disabled = true; submitBtn.textContent = 'Checking…';
-  setTimeout(() => {
-    if (/^\d{6}$/.test(pinIn.value)) {
-      setSession(email);
+  const pin = pinIn.value;
+  if (!pin) { showAlert('Enter your six-digit ' + word + '.'); pinIn.focus(); return; }
+  checking = true;
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Checking…';
+  try {
+    const { api } = await import('./api.mock.js');
+    const check = () => emailIn.value.trim() === email && !signin.hidden
+      ? api.demo.checkPin(email, pin) : null;
+    const result = navigator.locks
+      ? await navigator.locks.request('mad-pin-' + accountEmail(email), check) : check();
+    checking = false;
+    syncLock();
+    if (!result || result.status === 'locked') { pinIn.value = ''; return; }
+    if (result.status === 'ok') {
+      setSession(result.email);
+      pinIn.value = '';
       pane('ok');
       setTimeout(() => { location.href = boardUrl(); }, 700);
       return;
     }
-    wrong += 1;
-    pinIn.value = ''; pinIn.focus();
-    if (wrong >= MAX_TRIES) {
-      lockedUntil = Date.now() + LOCK_SECONDS * 1000;
-      showAlert(`🔒 <strong>Too many wrong ${word}s.</strong> Wait ${LOCK_SECONDS} seconds, or tap “Forgot your PIN?” to have it sent again.`);
-      lockCountdown(); lockTimer = setInterval(lockCountdown, 1000);
-      return;
-    }
-    const left = MAX_TRIES - wrong;
-    showAlert(`❌ <strong>That ${word} is wrong.</strong> ${word === 'PIN' ? 'PINs are 6 digits, from your invite email.' : 'Use the 6-digit code we just emailed.'} ${left} ${left === 1 ? 'try' : 'tries'} left.`);
-    submitBtn.disabled = false; submitBtn.textContent = 'Sign in →';
-  }, 450);
+    pinIn.value = '';
+    pinIn.focus();
+    const left = result.remaining;
+    showAlert(left ? `Incorrect ${word}. ${left} ${left === 1 ? 'try' : 'tries'} left before a temporary lock.`
+      : 'Check the email and PIN. Use a practice account listed below.');
+  } catch {
+    checking = false;
+    syncLock();
+    showAlert('Couldn’t check the sign-in. Check your connection and browser storage, then try again.');
+  }
 });
 
 $('#to-forgot').addEventListener('click', () => {
@@ -182,7 +216,7 @@ $('#forgot-form').addEventListener('submit', (e) => {
   $('#sent-email').textContent = email;
   pane('sent');
 });
-$$('[data-back]', signin).forEach((b) => b.addEventListener('click', () => { alertBox.hidden = true; pane('signin'); }));
+$$('[data-back]', signin).forEach((b) => b.addEventListener('click', () => { syncLock(); pane('signin'); }));
 
 // ------------------------------------------------------------------ signed-in state on the front page
 function syncHeader() {

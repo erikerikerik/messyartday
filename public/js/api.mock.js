@@ -2,6 +2,7 @@
 // localStorage and enforces the same rules as docs/blueprint/02. Method names
 // mirror docs/blueprint/05-api.md so api.http.js can drop in later.
 
+import { checkDemoPin, lockedUntil } from './pin-lock.js';
 import { buildDemoState, OWNER_EMAIL } from './seed-demo.js';
 import { checkDrop, checkMoves, indexState, inLockWindow, placementCheck, swapCheck } from './rules.js';
 import { dayKey, shiftWhen } from './util.js';
@@ -410,11 +411,19 @@ export const api = {
           return { id: u.id, role: u.role, group: u.role === 'parent' ? 'Parents' : 'Team', label };
         });
     },
-    viewAs(userId) { state.demo.viewerUserId = userId; admin.recordSignIn(userId); commit(false); },
+    checkPin(email, pin) { return checkDemoPin(email, pin, state.users); },
+    viewAs(userId) {
+      const user = state.users.find(u => u.id === userId);
+      if (!user || lockedUntil(user.email)) return false;
+      state.demo.viewerUserId = userId;
+      admin.recordSignIn(userId);
+      commit(false);
+      return true;
+    },
     /** Demo sign-in: if the email belongs to a pretend account, view the board as that person. */
     signInAs(email) {
       const u = state.users.find((x) => x.email.toLowerCase() === String(email).trim().toLowerCase());
-      if (u) this.viewAs(u.id);
+      if (!u || !this.viewAs(u.id)) return { matched: false };
       return { matched: !!u, label: (this.viewers().find((v) => v.id === viewer()?.id) || {}).label || '' };
     },
     setClock(iso) { state.demo.now = iso; expireTrades(); commit(); },

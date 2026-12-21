@@ -20,7 +20,7 @@ For maintainers of the original demo, see [DEPLOY.md](DEPLOY.md). The [productio
 
 ## Spreadsheet recovery and committee review
 
-In the demo, sign in as `coordinator@example.com` with any six digits. Open **Spreadsheet** in the admin area to preview an XLSX workbook or CSV family roster. Convert older XLS files to XLSX first.
+In the demo, sign in as `coordinator@example.com` with `123456`. Open **Spreadsheet** in the admin area to preview an XLSX workbook or CSV family roster. Convert older XLS files to XLSX first.
 
 - Applying changes saves a dated recovery point with the new board in a single browser storage write. If the save fails, the import is discarded.
 - **Upload history** lists the last 20 applied files and their counts. An admin or owner can undo up to three consecutive imports, newest first, even after a refresh. A later board edit locks recovery. Downloading another copy is fine.
@@ -29,3 +29,9 @@ In the demo, sign in as `coordinator@example.com` with any six digits. Open **Sp
 Coordinators can also download the full workbook from **Committee**. Filter **Committee jobs** by follow-up or due date, use **Committee families** to find the people to contact, and check **Committee roles** for vacant positions. These are review tabs. Only **Families** and **Stations** are imported. Changes in Google Sheets do not sync automatically.
 
 See the [Google Sheets sync plan](docs/blueprint/13-google-sheets-sync.md) for the proposed production workflow, examples of conflicting edits, recovery steps and pilot checklist. The database remains the official record.
+
+## Practice sign-in
+
+Use `sam@example.com` (alias for `demo01@example.com`) or an email from the demo roster with PIN `123456`. Four wrong PINs lock that account for 5 minutes. Four more after it reopens lock it for 1 hour. Each further group of four locks it for 24 hours. Attempts during a lock don’t extend a lock. A successful sign-in resets the count. It also resets after 24 hours without failures while unlocked.
+
+This simulates sign-in locally. Browser storage and the device clock control the timer. Never use real records here. See the [live authentication requirements](docs/blueprint/05-api.md#auth).

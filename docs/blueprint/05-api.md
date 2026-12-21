@@ -6,12 +6,20 @@ JSON over HTTPS. Sessions use a cookie. Every non-GET request needs the `X-CSRF-
 
 | Method and path | Body | Notes |
 | --- | --- | --- |
-| POST `/api/auth/login` | `{email, password}` | Rate limited (see `09`) |
+| POST `/api/auth/login` | `{email, pin}` | Apply account lockouts before issuing a session |
 | POST `/api/auth/logout` | | |
 | POST `/api/auth/accept-invite` | `{token, password}` | Sets the first password |
 | POST `/api/auth/forgot` | `{email}` | Always answers 200, so it never reveals which emails exist |
 | POST `/api/auth/reset` | `{token, password}` | |
 | GET `/api/me` | | `{user, family, role, phase, csrf}` |
+
+### Account lockouts for live sign-in
+
+Four wrong PINs lock that account for 5 minutes. Four more after it reopens lock it for 1 hour. Each further group of four locks it for 24 hours. Attempts during a lock don’t extend a lock. A successful sign-in resets the count. It also resets after 24 hours without failures while unlocked.
+
+The server must serialize attempts by account ID across devices, use server time and persist the failure count, tier and lock expiry. Check expiry before verifying any PIN, including the correct one. Ignore empty submissions. Unknown addresses must never change another account’s counter. Use generic authentication failures and separate request throttling to limit enumeration and lockout abuse. Record lock events without logging PINs. A resend alone never clears a lock. Use verified recovery for lost access. Existing sessions stay signed in.
+
+The static demo uses a public practice PIN and browser storage. Replace both with server-side verification and unique credentials before live use.
 
 ## Board (parents and admin)
 
