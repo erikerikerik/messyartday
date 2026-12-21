@@ -30,6 +30,10 @@ Coordinators can also download the full workbook from **Committee**. Filter **Co
 
 See the [Google Sheets sync plan](docs/blueprint/13-google-sheets-sync.md) for the proposed production workflow, examples of conflicting edits, recovery steps and pilot checklist. The database remains the official record.
 
+## Live server (planned)
+
+See the [production server plan](docs/blueprint/15-live-server.md) for the PHP and MySQL deployment, verified invitations, account lockouts across devices, private volunteer access, shared scheduling and recovery tests. This is a design for a future release. The hosted demo still uses local storage.
+
 ## Volunteer access (proposed)
 
 The [volunteer access plan](docs/blueprint/14-volunteers.md) covers invite-only helpers, eligible openings, private schedules and tests to keep family and child information off volunteer devices. The current demo is for fictional data only.

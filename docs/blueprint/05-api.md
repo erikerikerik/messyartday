@@ -4,13 +4,15 @@ JSON over HTTPS. Sessions use a cookie. Every non-GET request needs the `X-CSRF-
 
 ## Auth
 
+The [live server plan](15-live-server.md) specifies the proposed emailed code flow, staff MFA and [restricted volunteer endpoints](15-live-server.md#4-server-routes-and-access-checks). The family board and trade routes below are unavailable to volunteers.
+
 | Method and path | Body | Notes |
 | --- | --- | --- |
+| POST `/api/auth/request-code` | `{email}` | Generic response. Deliver a short-lived code only to eligible accounts. Bind the challenge to the requesting session. |
 | POST `/api/auth/login` | `{email, pin}` | Apply account lockouts before issuing a session |
 | POST `/api/auth/logout` | | |
-| POST `/api/auth/accept-invite` | `{token, password}` | Sets the first password |
-| POST `/api/auth/forgot` | `{email}` | Always answers 200, so it never reveals which emails exist |
-| POST `/api/auth/reset` | `{token, password}` | |
+| POST `/api/auth/accept-invite` | `{token}` | Accept a single-use invitation and require sign-in |
+| POST `/api/auth/forgot` | `{email}` | Same public response and limits as request-code. Never clears lockouts. |
 | GET `/api/me` | | `{user, family, role, phase, csrf}` |
 
 ### Account lockouts for live sign-in

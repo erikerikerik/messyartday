@@ -1,5 +1,7 @@
 # Volunteer access for Messy Art Day
 
+See the [live server implementation plan](15-live-server.md) for database changes, request handling, hosting and the rollout checklist.
+
 **Proposed scope · December 20, 2026 · No live volunteer access yet**
 
 Invite alumni, relatives and community helpers to fill specific openings without giving them access to the family directory. Use **Volunteer** in the interface. Internally, treat this as a restricted, low-trust role for one event.

@@ -1,5 +1,7 @@
 # 03 Data model (MySQL, InnoDB, utf8mb4)
 
+The proposed [live server migration](15-live-server.md#3-database-changes) extends this baseline for event memberships and volunteer cards. Preserve one occupancy constraint across family and volunteer assignments.
+
 Every table uses InnoDB, which is required for transactions and row locks. Times are stored as UTC `DATETIME` and converted for display using the `timezone` setting. Migrations are numbered SQL files in `migrations/` and are applied by `bin/migrate.php` (see `04`).
 
 ```sql

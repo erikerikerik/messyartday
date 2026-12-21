@@ -49,3 +49,6 @@ Hosting is portable. Event content still reflects ECPC. Review these files in yo
 ## Before real families sign up
 
 The current sign-in accepts simulated credentials. Anyone can access demo roles. Never import real contact lists or use this copy to allocate actual shifts. The planned PHP and MySQL backend is separate work. It needs server-side authentication and permissions, shared durable data, conflict checks for simultaneous claims, email delivery and backups. The integration point is `public/js/api.js`, currently wired to `api.mock.js`. Installing PHP and MySQL alone will not activate those features.
+
+
+For the proposed production deployment, follow the [live server plan](docs/blueprint/15-live-server.md). It covers staging, first-owner verification, database migrations, volunteer permissions, simultaneous claims, mail delivery and restore testing. The static installation above cannot provide those controls.
