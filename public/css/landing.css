@@ -129,3 +129,9 @@
 html,body{overflow-x:clip}
 /* Phone header: switch + sign-in + menu must fit in 390px. The board header has Sign out. */
 @media(max-width:480px){.front-signout{display:none}.signin-label[data-short]{font-size:0}.signin-label[data-short]::after{content:attr(data-short);font-size:14px}.nav-actions .signin-btn{padding:9px 12px;gap:6px}.menu-toggle{white-space:nowrap;padding:4px 2px}}
+
+.demo-credentials { margin:12px 0; border:2px solid var(--edge); border-radius:16px; overflow:hidden; background:var(--white); color:var(--ink); }
+.demo-credentials strong { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px; padding:8px 12px; background:var(--yellow); font-size:18px; }
+.demo-credentials strong span { font:800 26px/1.2 ui-monospace,monospace; letter-spacing:.1em; user-select:all; }
+.demo-credentials div { padding:8px 12px; font-size:14px; line-height:1.55; overflow-wrap:anywhere; }
+html[data-theme="calm"] .demo-credentials strong { background:#eaf2ff; color:#174e98; }

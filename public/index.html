@@ -17,7 +17,7 @@
 </head>
 <body>
 <a class="skip" href="#home">Skip to content</a>
-<div class="announcement">We're back Spring 2027! <a href="#visit">Get ready for a day of creative play.</a> <span class="ann-sep" aria-hidden="true">·</span> <button type="button" class="ann-link" data-signin>Volunteer families: sign in to the shift board →</button></div>
+<div class="announcement">We're back Spring 2027! <a href="#visit">Get ready for a day of creative play.</a> <span class="ann-sep" aria-hidden="true">·</span> <button type="button" class="ann-link" data-signin>Try the shift board · Demo PIN 123456 →</button></div>
 <header class="header"><div class="wrap nav"><a class="wordmark" href="#home" aria-label="Messy Art Day home"><span class="mark">✳</span><span>messy<br>art day.</span></a><nav class="navlinks" id="navlinks" aria-label="Main navigation"><a href="#activities">The fun stuff</a><a href="#about">Our story</a><a href="#gallery">Gallery</a><a href="#visit">Plan your visit</a><a href="#support">Get involved</a></nav><div class="nav-actions"><button class="btn small signin-btn" type="button" data-signin><span aria-hidden="true">🔑</span> <span class="signin-label">Sign in</span></button><button class="menu-toggle" aria-expanded="false" aria-controls="navlinks">Menu ☰</button></div></div></header>
 <main id="home">
 <section class="hero"><div class="wrap hero-grid"><div class="hero-copy"><p class="eyebrow">El Cerrito, California · Spring 2027</p><h1><span class="messy">MESSY</span><span class="artday">ART DAY.</span></h1><p class="intro">Big ideas, little hands, and a whole lot of mess. A free, hands-on celebration of imagination, art and community for the whole family.</p><div class="hero-actions"><a href="#visit" class="btn">Plan your visit ↗</a><a href="#activities" class="btn secondary">Explore the fun ↓</a></div><div class="host">Presented by <strong class="host-name">El Cerrito Preschool Cooperative</strong></div></div><div class="hero-art"><div class="paint"></div><div class="paint two"></div><div class="sprinkles"><i></i><i></i><i></i><i></i></div><div class="hero-photo"><div class="art a-confetti" role="img" aria-label="A smiling child and adult surrounded by colorful paper confetti at Messy Art Day"><span class="art-emoji" aria-hidden="true">🎉🎨✨</span></div></div><div class="sticker">FREE<br>FOR ALL!</div></div></div></section>
@@ -46,25 +46,29 @@
 <p class="signin-icon" aria-hidden="true">🔑</p>
 <h3 id="signin-heading">Sign in to the shift board</h3>
 <p class="signin-sub" id="signin-sub">Use a practice account and the six-digit PIN shown below.</p>
+<div class="demo-credentials">
+<strong id="demo-pin">Demo PIN <span>123456</span></strong>
+<div id="demo-accounts">Parent <b>sam@example.com</b><br>Coordinator <b>coordinator@example.com</b></div>
+</div>
 <form id="signin-form" novalidate>
 <label for="signin-email">Email</label>
-<input id="signin-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="signin-email-err">
+<input id="signin-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="demo-accounts signin-email-err">
 <p class="field-err" id="signin-email-err" hidden></p>
 <div class="owner-note" id="owner-note" hidden><p>🗝️ <strong>Root account.</strong> It signs in with a one-time code we email to you, not a PIN.</p><button type="button" class="btn small light" id="owner-send">📧 Email me a code</button><p class="owner-sent" id="owner-sent" hidden role="status">Code sent to admin@ecpckids.com. It works for 10 minutes.</p></div>
 <label for="signin-pin" id="signin-pin-label">6-digit PIN</label>
-<input id="signin-pin" class="pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required aria-describedby="signin-alert">
+<input id="signin-pin" class="pin-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required aria-describedby="demo-pin signin-alert">
 <button type="button" class="show-pin" id="show-pin" aria-pressed="false">👁️ Show PIN</button>
 <div class="signin-alert" id="signin-alert" role="alert" hidden></div>
 <button class="btn signin-submit" type="submit" id="signin-submit">Sign in →</button>
 <button type="button" class="linkish" id="to-forgot">Forgot your PIN?</button>
 </form>
 <p class="signin-sub">Need help? <a href="help/parents.html" target="_blank" rel="noopener">Parent guide</a> · <a href="help/coordinator.html" target="_blank" rel="noopener">Coordinator guide</a></p>
-<p class="demo-hint"><strong>Demo:</strong> Use <code>sam@example.com</code> or <code>coordinator@example.com</code> with <b>123456</b>. Four wrong attempts lock that account in this browser. <a href="help/parents.html#lockout" target="_blank" rel="noopener">Lockout times</a></p>
+<p class="signin-sub">Four wrong attempts lock that account in this browser. <a href="help/parents.html#lockout" target="_blank" rel="noopener">Lockout times</a></p>
 </div>
 <div class="signin-pane" data-pane="forgot" hidden>
 <p class="signin-icon" aria-hidden="true">📬</p>
 <h3 id="forgot-heading" tabindex="-1">Forgot your PIN?</h3>
-<p class="signin-sub">Type your email. We'll send your PIN to it again.</p>
+<p class="signin-sub">The demo PIN is <strong>123456</strong>. This practice form won’t send an email.</p>
 <form id="forgot-form" novalidate>
 <label for="forgot-email">Email</label>
 <input id="forgot-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" required aria-describedby="forgot-email-err">
@@ -75,10 +79,10 @@
 </div>
 <div class="signin-pane" data-pane="sent" hidden>
 <p class="signin-icon" aria-hidden="true">✉️</p>
-<h3 id="sent-heading" tabindex="-1">Check your email</h3>
-<p class="signin-sub">If <strong id="sent-email"></strong> is on the volunteer list, your PIN is on its way. It can take a few minutes. Check spam too.</p>
-<p class="signin-sub">Still nothing? Ask the Messy Art Day coordinator to re-send it.</p>
-<p class="demo-hint"><strong>Demo:</strong> no email is sent. Use 123456 after any lock expires.</p>
+<h3 id="sent-heading" tabindex="-1">Your demo PIN</h3>
+<p class="signin-sub">Use <strong>123456</strong> for <strong id="sent-email"></strong>.</p>
+<p class="signin-sub">No email is sent in the demo.</p>
+<p class="demo-hint">If your account is locked, wait for the countdown to finish.</p>
 <button type="button" class="btn" data-back>← Back to sign in</button>
 </div>
 <div class="signin-pane" data-pane="ok" hidden>
