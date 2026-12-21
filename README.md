@@ -30,6 +30,10 @@ Coordinators can also download the full workbook from **Committee**. Filter **Co
 
 See the [Google Sheets sync plan](docs/blueprint/13-google-sheets-sync.md) for the proposed production workflow, examples of conflicting edits, recovery steps and pilot checklist. The database remains the official record.
 
+## Volunteer access (proposed)
+
+The [volunteer access plan](docs/blueprint/14-volunteers.md) covers invite-only helpers, eligible openings, private schedules and tests to keep family and child information off volunteer devices. The current demo is for fictional data only.
+
 ## Practice sign-in
 
 Use `sam@example.com` (alias for `demo01@example.com`) or an email from the demo roster with PIN `123456`. Four wrong PINs lock that account for 5 minutes. Four more after it reopens lock it for 1 hour. Each further group of four locks it for 24 hours. Attempts during a lock don’t extend a lock. A successful sign-in resets the count. It also resets after 24 hours without failures while unlocked.
