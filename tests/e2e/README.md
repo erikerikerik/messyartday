@@ -13,3 +13,4 @@ Each prints what happened and `errors: []` when the page threw nothing. Needs Pl
 
 The board lives at `/board/` behind the sign-in. Tests load Playwright through `signed-in.cjs`, which starts every page signed in. `frontdoor.cjs` uses plain Playwright to test the front door itself.
 - `theme.cjs`: the Playful/Calm switch on both pages, remembered across reloads; reduced motion keeps Playful and suppresses animations; in Calm every screen stays within the 18 colors, has no animations and passes text contrast.
+- `today.cjs`: the event-day phone card (T1.17) at 390 px: NOW and NEXT with time left, "Ending soon" and "Starting soon", I'm here (refused too early), We're short here (asks first), All done, a day with no shift, and See all my shifts with a link back.
