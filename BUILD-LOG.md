@@ -127,6 +127,7 @@ Order matters. Each line is one shippable chunk.
   - Open spots print as "Open spot · write your name and phone", so walk-ups can sign. "Any time that week" shifts (mud at home) are left out.
   - Each sheet ends with "Printed <time> … Changes after this aren't on paper: check the board or Right now." On paper, only the sheets print, one per page, and column headings repeat if a roster runs past a page. On screen, the sheets show as a paper preview, and the button says "🖨️ Print 28 sheets".
   - Code: `public/js/printables.js`, plus print styles at the end of `mad.css`. Test: `tests/e2e/printables.cjs` checks sheet and row counts against the board, the columns, what shows on paper, page breaks, real PDFs, extra days, and that a move shows on the next print. `theme.cjs` audits the tab in Calm.
+  - Deployed to mad.silicalayer.ai; `printables` and `admin` pass live.
   - Not done: a roster's second page doesn't repeat the shift name (only the column headings), and there's no "print just this station" button on the board.
 - 2026-12-23 12:41 PT · Claude cloud: **T1.18 coordinator "Right now" screen** (Erik: "Build it"). It's at `#/now`, with a "⏱ Right now" link in the header for root, admin and co-admins only; parents are sent back to My shifts.
   - **Full cards, worst first.** Each is a surprise: someone who hasn't checked in 10 minutes after their shift started ("Info Table · 0 of 1 here · started 45 min ago"), a "We're short" report, or a spot opened by a no-show ("Was: the Llama family").
