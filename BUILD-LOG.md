@@ -42,7 +42,8 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~2026-12-19 10:51 PT · event photos?~~ **Answered 11:30 PT:** families signed release forms, photos OK on the live demo. Logo: Erik said not right now (2026-12-19), so it stays as text.
 - ~~2026-12-19 10:51 PT · Playful/Calm switch questions~~ Built 2026-12-19 11:50 PT with the recommended answers (Playful/Calm labels, device-based default, icons kept, no coordinator-wide default). Erik can still change any of them.
 - 2026-12-23 12:19 PT · Erik decided: **printed day-of sheets may show names and phone numbers** (done in past years). Volunteers are often alumni parents, trusted on site but not high-trust online, so **online access for volunteers stays minimal** (`14`: their own shifts only, no family directory). Applies to T1.15.
-- **Still open (non-blocking):** iPad's exact role on event day; DreamHost plan type.
+- 2026-12-23 12:49 PT · Erik decided: **the event-day iPad runs Right now** (`#/now`, T1.18) for the coordinator, and checks in parents who have no phone ("✓ They're here").
+- **Still open (non-blocking):** DreamHost plan type.
 - ~~Still open (asked 2026-12-18 10:10 PT):** what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
@@ -54,7 +55,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
    - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
 0c. FYI: the silicalayer.ai zone injects Cloudflare's bot-challenge script and the Web Analytics beacon into HTML. Our CSP blocks both (two console errors), and the app is unaffected. These are zone-wide settings, so we leave them alone (scope rule).
 1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
-2. T1.17 and T1.18 done (2026-12-23 12:41 PT). Next pick: T1.15 printables, or T1.19/T1.20 (Root "why?", Activity filter). Erik to confirm the iPad's event-day role (runs Right now and checks in parents without a phone).
+2. T1.17 and T1.18 done (2026-12-23 12:41 PT). Next pick: T1.15 printables, or T1.19/T1.20 (Root "why?", Activity filter). iPad's role decided 2026-12-23 12:49 PT: it runs Right now.
 2b. T1.9 timeline scrubber (`06` §6) moves after them. It's for planning; on the day, T1.18 does the job.
 3. **T1.15 printables** with Signature + Time-in columns (Erik's hand-sign requirement).
 4. Flag for Aiya (unchanged): 31 cleanup slots vs. 36 families owing 2+ in the demo.
@@ -102,7 +103,7 @@ Order matters. Each line is one shippable chunk.
   - Exceptions only. When nothing is wrong: a big green "All stations covered" and the next change time.
   - Otherwise a short list, worst first: a station started and is short ("Paint Wall · 1 of 2 here · started 10 min ago"), "We're short" reports, empty spots in the next hour, change requests.
   - One-tap actions on each: **Call** (phone link), **No-show** (frees the spot and keeps who was assigned in the history and on the card), and **Who's free** (families and volunteers with no shift right then, nearest first by area).
-  - Phone-first (the coordinator walks the grounds). The iPad runs this too and doubles as check-in for parents without a phone. **Proposed answer to the open question "iPad's exact role on event day"; Erik to confirm.**
+  - Phone-first (the coordinator walks the grounds). The iPad runs this too and doubles as check-in for parents without a phone. **Erik confirmed 2026-12-23 12:49 PT.**
   - The screen is only as good as its inputs: without "I'm here" taps it can show the schedule, not who's missing. Say so on the screen when check-ins are low.
 - [ ] T1.19 Root asks "Why are you using Root?" before any Root-only action that unlocks something (team changes, end-of-year reset). The answer goes in the Activity line. From Grok's list, Erik said yes 2026-12-23 12:20 PT.
   - **Root actions get emailed** (Erik, 2026-12-23 12:21 PT): every Root action sends its Activity line (who, what, when, the "why" answer) to `admin@ecpckids.com` **and** `president@ecpckids.com`.
