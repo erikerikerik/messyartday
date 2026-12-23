@@ -85,7 +85,7 @@ Order matters. Each line is one shippable chunk.
     - The archive has every family's phone and email. Add a line under the button: "Keep this file somewhere private, like ECPC's shared drive." (Matches `13`: downloaded copies need their own handling.)
     - The root account always survives both resets. Both clear the yearly admin and co-admins, so root assigns next year's admin.
     - What survives a reset, per `09`: anonymous counts (families, shifts filled, trades), plus one Activity entry such as "Started fresh for 2028, by root, on <date>".
-    - **Question for Erik: committee jobs on "Start fresh."** Option 1 (Claude's pick) keeps the job list and role names as next year's checklist: dates move a year, and people, status, notes and outcomes are cleared. Option 2 clears them, as the Grok text reads. The task list is mostly the same every year.
+    - ~~Question: committee jobs on "Start fresh"~~ **Erik decided 2026-12-23 12:11 PT: clear them too.** "Start fresh" removes committee jobs, to-dos and roles along with families, shifts and accounts. Only station templates (and root) carry over.
     - On the demo, both act on pretend data only. "Reset demo" stays separate.
     - Test: `tests/e2e/season.cjs`. It checks that root only sees the panel, the gate locks and unlocks, a wrong typed phrase is refused, what each reset keeps, and Calm colors.
 - [x] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
