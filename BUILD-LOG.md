@@ -54,7 +54,8 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
    - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
 0c. FYI: the silicalayer.ai zone injects Cloudflare's bot-challenge script and the Web Analytics beacon into HTML. Our CSP blocks both (two console errors), and the app is unaffected. These are zone-wide settings, so we leave them alone (scope rule).
 1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
-2. **T1.9 timeline scrubber** (`06` §6): All day → snapshot ("2 of 2" per station, red when short), Now marker on Apr 18, Follow now.
+2. **T1.17 + T1.18 event-day screens** (Erik, 2026-12-23 12:20 PT: "Add event-day screens"). Build T1.17 first, then T1.18. Spec is under the Todo list.
+2b. T1.9 timeline scrubber (`06` §6) moves after them. It's for planning; on the day, T1.18 does the job.
 3. **T1.15 printables** with Signature + Time-in columns (Erik's hand-sign requirement).
 4. Flag for Aiya (unchanged): 31 cleanup slots vs. 36 families owing 2+ in the demo.
 5. Add `GET /api/cards/{id}/targets?day=&trade=` to `05-api.md` (the mock's `dropTargets`), and `adminWarning` → part of `check-drop` for the admin.
@@ -90,10 +91,26 @@ Order matters. Each line is one shippable chunk.
       - "Full Wipe" still removes the jobs too.
     - On the demo, both act on pretend data only. "Reset demo" stays separate.
     - Test: `tests/e2e/season.cjs`. It checks that root only sees the panel, the gate locks and unlocks, a wrong typed phrase is refused, what each reset keeps, and Calm colors.
+- [ ] **T1.17 Event-day phone card for parents and volunteers** (2026-12-23 12:20 PT, Erik: a very lean mobile view to look down and see where to be, for how long, and what's coming up or ending).
+  - On event days, My shifts opens to one big card and nothing else: **NOW · Paint Wall · until 11:30 · 45 min left** (progress bar), then **NEXT · Cleanup · 2:00 pm · in 2 hr 10 min**, then where (area, inside the school or Ashbury Ave) and who to find (station lead). With no shift today it says "No shifts today" plus the next one.
+  - Buttons: one big **I'm here** (check-in; it turns into "Checked in 9:58"). Station leads also get **We're short**. Parents keep a small "See all my shifts" link.
+  - Ticks with the clock every minute; uses the demo clock on the demo. Big type, fat-finger targets, works in Calm. Keeps the last copy on the phone so a weak signal on the street still shows it.
+  - Volunteers see the same card: their own shifts only (`14`; Erik 2026-12-23 12:20 PT: minimal online).
+  - Demo: add clock presets "Apr 18 · 10:45 am" and "Apr 18 · 1:55 pm" (shift ending, next coming up).
+  - Data: a check-in per placement (`checked_in_at`, by whom) and a "short" report (station, time, who). Paper sign-in sheets stay the official record.
+- [ ] **T1.18 Coordinator "Right now" screen** (2026-12-23 12:20 PT, Erik: the coordinator is on their feet all day putting out fires; if all goes right they shouldn't be needed).
+  - Exceptions only. When nothing is wrong: a big green "All stations covered" and the next change time.
+  - Otherwise a short list, worst first: a station started and is short ("Paint Wall · 1 of 2 here · started 10 min ago"), "We're short" reports, empty spots in the next hour, change requests.
+  - One-tap actions on each: **Call** (phone link), **No-show** (frees the spot and keeps who was assigned in the history and on the card), and **Who's free** (families and volunteers with no shift right then, nearest first by area).
+  - Phone-first (the coordinator walks the grounds). The iPad runs this too and doubles as check-in for parents without a phone. **Proposed answer to the open question "iPad's exact role on event day"; Erik to confirm.**
+  - The screen is only as good as its inputs: without "I'm here" taps it can show the schedule, not who's missing. Say so on the screen when check-ins are low.
+- [ ] T1.19 Root asks "Why are you using Root?" before any Root-only action that unlocks something (team changes, end-of-year reset). The answer goes in the Activity line. From Grok's list, Erik said yes 2026-12-23 12:20 PT.
+- [ ] T1.20 Activity page: filter by person and by kind of change (it shows the last 80 with no filter today). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 - [x] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
 
 ## Todo: Target 2, the real app (later; see `10` milestones M0–M7)
 - [ ] M0–M7 per `10-build-plan-and-tests.md`, reusing the Target 1 front end with `api.http.js`
+- [ ] Export one family's data, and remove one family completely (privacy requests and handovers). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 
 ## Done
 - 2026-12-19 13:37 PT · Codex (started 13:36 PT) · Added [the Google Sheets sync plan](docs/blueprint/13-google-sheets-sync.md) and linked it from the README and blueprint index. Design only. No live integration or change to demo hosting.
