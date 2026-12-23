@@ -3,7 +3,7 @@
 // mirror docs/blueprint/05-api.md so api.http.js can drop in later.
 
 import { checkDemoPin, lockedUntil } from './pin-lock.js';
-import { buildDemoState, OWNER_EMAIL, seedEventDay } from './seed-demo.js';
+import { buildDemoState, OWNER_EMAIL, ROOT_WATCHERS, seedEventDay } from './seed-demo.js';
 import { checkDrop, checkMoves, indexState, inLockWindow, placementCheck, swapCheck } from './rules.js';
 import { dayKey, shiftWhen } from './util.js';
 import { makeAdmin, ROLE_LABEL } from './mock-admin.js';
@@ -82,7 +82,16 @@ const famName = (id) => state.families.find((f) => f.id === id)?.displayName;
 const nid = () => state.nextId++;
 
 function audit(action, details) {
-  state.audit.unshift({ id: nid(), v: state.v + 1, at: new Date(now()).toISOString(), userId: viewer()?.id ?? null, action, ...details });
+  const entry = { id: nid(), v: state.v + 1, at: new Date(now()).toISOString(), userId: viewer()?.id ?? null, action, ...details };
+  // T1.19: anything the root account does is emailed to admin@ and president@. Nobody can turn this off.
+  // The demo only records what it would send (state.outbox); it never sends email.
+  if (viewer()?.role === 'owner') {
+    entry.rootEmail = { to: ROOT_WATCHERS, sent: false };
+    state.outbox ||= [];
+    state.outbox.unshift({ id: nid(), at: entry.at, to: ROOT_WATCHERS, auditId: entry.id, subject: `Root used the MAD shift board: ${action.replace(/_/g, ' ')}`, sent: false });
+    state.outbox.length = Math.min(state.outbox.length, 50);
+  }
+  state.audit.unshift(entry);
   state.audit.length = Math.min(state.audit.length, 1000);
 }
 function notify(familyId, kind, body, link = '#/mine') {

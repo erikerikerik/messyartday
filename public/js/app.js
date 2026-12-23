@@ -69,7 +69,8 @@ async function renderHeader(route) {
   const unread = notes.filter((n) => !n.readAt).length;
   const committee = api.committee.access();
   const link = (href, label, icon, active) => h('a', { href, 'aria-current': active ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, icon), label);
-  $('#header').replaceChildren(
+  // Leave out what doesn't apply (root has no family, so no My shifts or bell); replaceChildren would print "null".
+  $('#header').replaceChildren(...[
     h('a', { class: 'wordmark', href: '#/mine', 'aria-label': 'Messy Art Day shift board, home' },
       h('span', { class: 'mark', 'aria-hidden': 'true' }, '✳'), h('span', {}, 'messy', h('br'), 'art day.', h('small', {}, 'shift board'))),
     h('nav', { class: 'nav', 'aria-label': 'Main' },
@@ -87,7 +88,7 @@ async function renderHeader(route) {
       h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null),
       h('button', { class: 'signout', type: 'button', title: 'Sign out of this device', onclick: () => { stopPlacing(); signOut(); location.href = '../'; } }, '🚪 Sign out'),
       themePicker()),
-  );
+  ].filter(Boolean));
 }
 
 // ================================================================ strip card

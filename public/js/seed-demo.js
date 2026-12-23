@@ -7,6 +7,8 @@ import { runDraft } from './draft.js';
 import { mulberry32, shuffle } from './util.js';
 
 export const OWNER_EMAIL = 'admin@ecpckids.com';
+/** Every root action is emailed to both (T1.19, Erik 2026-12-23). The live server sends it; the demo never does. */
+export const ROOT_WATCHERS = ['admin@ecpckids.com', 'president@ecpckids.com'];
 export const DEMO_SEED = 20270418;
 
 const ANIMALS = [

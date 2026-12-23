@@ -132,7 +132,7 @@ async function check(p, name) {
     await p.screenshot({ path: path.join(OUT, 'calm-today-1280.png') });
     await p.evaluate(async () => { const { api } = await import('/js/api.mock.js'); api.demo.setClock('2027-03-15T10:00:00-07:00'); });
     await viewAs(p, /Coordinator/);
-    for (const [route, name] of [['#/board/2027-04-18', 'board'], ['#/admin', 'admin'], ['#/admin/stations', 'stations'], ['#/admin/families', 'families'], ['#/admin/print', 'print sheets'], ['#/committee', 'committee']]) {
+    for (const [route, name] of [['#/board/2027-04-18', 'board'], ['#/admin', 'admin'], ['#/admin/stations', 'stations'], ['#/admin/families', 'families'], ['#/admin/print', 'print sheets'], ['#/admin/activity', 'activity'], ['#/committee', 'committee']]) {
       await p.goto(`${BASE}/board/${route}`); await p.waitForTimeout(700);
       await check(p, name);
       if (name === 'board') await p.screenshot({ path: path.join(OUT, 'calm-board-1280.png') });

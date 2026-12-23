@@ -631,3 +631,11 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
   .sign-table tr { break-inside: avoid; }
   .sheet-icon { font-size: 30px; }
 }
+
+/* ---------- Root reason + email notice (T1.19), Activity filters (T1.20). */
+.root-note { font-size: 14px; font-weight: 700; color: var(--muted); }
+.root-mail { display: block; color: var(--muted); font-weight: 700; }
+.log-filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.log-filter { display: grid; gap: 4px; font-weight: 800; font-size: 14px; }
+.log-filter select { min-height: 44px; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; font: inherit; font-weight: 700; background: var(--white); max-width: 80vw; }
+.log-count { margin-bottom: 6px; }

@@ -153,7 +153,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   await p.locator('button', { hasText: 'Give someone a role' }).click(); await p.waitForTimeout(300);
   await p.fill('dialog[open] [name=email]', 'admin@ecpckids.com'); await dlgButton(/Give role/).click(); await p.waitForTimeout(300);
   log('root refusal:', await p.locator('dialog[open] .form-error').textContent());
-  await p.fill('dialog[open] [name=email]', 'demo02@example.com'); await dlgButton(/Give role/).click(); await p.waitForTimeout(400);
+  await p.fill('dialog[open] [name=email]', 'demo02@example.com'); await p.fill('dialog[open] [name=reason]', 'Test: the MAD board asked for a helper'); await dlgButton(/Give role/).click(); await p.waitForTimeout(400);
   log('give role:', await toast());
   log('co-admins:', (await p.locator('.team-person').allTextContents()).map((t) => t.replace(/\s+/g, ' ').trim().slice(0, 60)).join(' | '));
   await p.screenshot({ path: out('admin-team.png') });

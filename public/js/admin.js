@@ -679,6 +679,11 @@ function renderPlan(box, plan, fileName, counts) {
 }
 
 // ================================================================ team
+// T1.19: Root says why before it changes the team. The answer goes in the Activity log,
+// and every root action is emailed to admin@ and president@ (live only; the demo sends nothing).
+const ROOT_WHY = { label: 'Why are you using Root?', placeholder: 'e.g. The MAD board asked me to add Ben as co-admin', max: 300 };
+const rootNote = () => h('p', { class: 'root-note' }, '📧 This goes in the Activity log and is emailed to admin@ecpckids.com and president@ecpckids.com.', api.demo ? ' (Demo: nothing is sent.)' : '');
+
 async function team() {
   const t = await api.admin.team();
   const admins = t.members.filter((m) => m.role === 'admin'), co = t.members.filter((m) => m.role === 'coadmin');
@@ -686,19 +691,22 @@ async function team() {
     h('span', { class: 'big', 'aria-hidden': 'true' }, m.role === 'admin' ? '🧭' : '🤝'),
     h('span', {}, h('b', {}, m.name), h('small', {}, m.email, m.family ? ` · ${m.family}` : '')),
     t.canEdit && h('button', { class: 'btn small ghost danger', type: 'button', onclick: async () => {
-      if (await modal({ icon: '✋', title: `Remove ${m.name} as ${m.role === 'admin' ? 'admin' : 'co-admin'}?`, body: [h('p', {}, m.family ? 'They stay a parent in their family.' : 'They won’t be able to sign in any more.')], actions: [{ label: 'Remove role', value: true, kind: 'danger' }, { label: 'Keep', value: false }] })) run(() => api.admin.setRole(m.email, 'parent'), { undo: false });
+      const res = await modal({ icon: '✋', title: `Remove ${m.name} as ${m.role === 'admin' ? 'admin' : 'co-admin'}?`, body: [h('p', {}, m.family ? 'They stay a parent in their family.' : 'They won’t be able to sign in any more.'), rootNote()],
+        field: ROOT_WHY, actions: [{ label: 'Remove role', value: true, kind: 'danger' }, { label: 'Keep', value: false }] });
+      if (res?.value) run(() => api.admin.setRole(m.email, 'parent', res.text), { undo: false });
     } }, 'Revoke'));
   const addForm = (preset = 'coadmin') => formDialog({
     icon: '🗝️', title: 'Give someone a role',
     intro: 'If they’re a parent, use the email they sign in with. The admin runs MAD this year; co-admins help with the board.',
     build: () => [field('Email', h('input', { type: 'email', name: 'email', placeholder: 'name@example.com' })),
       h('label', { class: 'check big-check' }, h('input', { type: 'radio', name: 'role', value: 'coadmin', checked: preset !== 'admin' }), h('span', {}, '🤝 Co-admin: board moves and overrides, add and edit stations and families, download the spreadsheet')),
-      h('label', { class: 'check big-check' }, h('input', { type: 'radio', name: 'role', value: 'admin', checked: preset === 'admin' }), h('span', {}, '🧭 Admin: all of that, plus deleting, uploading spreadsheets and templates. Only one admin at a time.'))],
+      h('label', { class: 'check big-check' }, h('input', { type: 'radio', name: 'role', value: 'admin', checked: preset === 'admin' }), h('span', {}, '🧭 Admin: all of that, plus deleting, uploading spreadsheets and templates. Only one admin at a time.')),
+      field(ROOT_WHY.label, h('textarea', { name: 'reason', rows: 2, maxlength: 300, placeholder: ROOT_WHY.placeholder })), rootNote()],
     submitLabel: '✓ Give role',
     submit: async (form) => {
       const role = form.querySelector('[name=role]:checked').value;
       if (role === 'admin' && admins.length && !(await modal({ icon: '🔁', title: 'Replace the admin?', body: [h('p', {}, `${admins[0].name} stops being the admin.`)], actions: [{ label: 'Replace', value: true }, { label: 'Go back', value: false }] }))) throw new Error('Nothing changed yet.');
-      const r = await api.admin.setRole(val(form, 'email'), role);
+      const r = await api.admin.setRole(val(form, 'email'), role, val(form, 'reason'));
       toast(r.message); rerender();
     },
   });
@@ -720,8 +728,19 @@ async function team() {
 const ACT_ICON = { move: '🃏', admin_move: '🧭', lock_override: '🔓', trade_propose: '⇄', trade_accept: '🤝', trade_decline: '✕', trade_cancel: '↩', trade_relocate: '↪', open_trade: '⇄', close_trade: '🔒',
   station_add: '🎪', station_edit: '✏️', station_delete: '🗑️', family_add: '👪', family_edit: '✏️', family_delete: '🗑️', template_save: '💾', template_apply: '✨', template_delete: '🗑️',
   export: '⬇️', import: '⬆️', check_in: '👋', short_report: '📣', no_show: '🚫', short_resolved: '🙌', role_change: '🗝️', ack_shifts: '✅', ack_reset: '🔁', undo: '↩', publish: '📣' };
+// T1.20: filter by person and by kind of change.
+const ACT_KINDS = [
+  ['moves', '🃏 Moves and trades', /^(move|admin_move|lock_override|undo|trade_|open_trade|close_trade)/],
+  ['event', '👋 Event day', /^(check_in|short_report|short_resolved|no_show)/],
+  ['checkoff', '✅ Check-offs', /^ack_/],
+  ['setup', '🎪 Stations, families, templates', /^(station_|family_|template_|publish)/],
+  ['sheets', '📊 Spreadsheets', /^(export|import)/],
+  ['team', '🗝️ Team roles', /^role_change$/],
+  ['committee', '📋 Committee', /^c(job|role|view)_/],
+];
+const actFilter = { who: '', kind: '' };
 async function activity() {
-  const list = await api.admin.activity(80);
+  const list = await api.admin.activity(1000);
   const say = (a) => {
     const d = a.details || {};
     switch (a.action) {
@@ -737,7 +756,7 @@ async function activity() {
       case 'export': return `downloaded spreadsheet ${d.serial}`;
       case 'import_restore': return 'undid the upload of ' + d.file;
       case 'import': return `uploaded a spreadsheet: ${d.added} added, ${d.updated} updated, ${d.removed} removed`;
-      case 'role_change': return `made ${d.email} ${d.to === 'parent' ? 'a parent again' : d.to}`;
+      case 'role_change': return `made ${d.email} ${{ parent: 'a parent again', coadmin: 'a co-admin', admin: 'the admin' }[d.to] || d.to}${d.reason ? `. Why: “${d.reason}”` : ''}`;
       case 'ack_shifts': return 'checked off their shifts';
       case 'check_in': return `checked in: ${d.what}`;
       case 'short_report': return `said they’re short: ${d.what}`;
@@ -751,7 +770,30 @@ async function activity() {
       default: return committeeSay(a) || a.action.replace(/_/g, ' ');
     }
   };
-  return h('section', { class: 'panel' }, h('ul', { class: 'log' }, list.map((a) => h('li', {},
-    h('span', { class: 'log-when' }, whenLabel(a.at)), h('span', { 'aria-hidden': 'true' }, ACT_ICON[a.action] || COMMITTEE_ICON[a.action] || '•'), h('span', {}, h('b', {}, a.who), ' ', say(a))))));
+  const kindOf = (a) => (ACT_KINDS.find(([, , re]) => re.test(a.action)) || ['other'])[0];
+  const people = [...new Set(list.map((a) => a.who))].sort((x, y) => x.localeCompare(y));
+  const box = h('div', {});
+  const draw = () => {
+    const shown = list.filter((a) => (!actFilter.who || a.who === actFilter.who)
+      && (!actFilter.kind || (actFilter.kind === 'root' ? a.rootEmail : kindOf(a) === actFilter.kind)));
+    box.replaceChildren(
+      h('p', { class: 'eyebrow log-count' }, shown.length === list.length ? `${list.length} changes, newest first` : `${shown.length} of ${list.length} changes`),
+      shown.length ? h('ul', { class: 'log' }, shown.slice(0, 200).map((a) => h('li', {},
+        h('span', { class: 'log-when' }, whenLabel(a.at)), h('span', { 'aria-hidden': 'true' }, ACT_ICON[a.action] || COMMITTEE_ICON[a.action] || '•'),
+        h('span', {}, h('b', {}, a.who), ' ', say(a),
+          a.rootEmail ? h('small', { class: 'root-mail' }, ` 📧 ${api.demo ? 'Would be emailed' : 'Emailed'} to ${a.rootEmail.to.join(' and ')}`) : null))))
+        : h('p', { class: 'empty-note' }, 'Nothing matches. Try “Everyone” or “Every kind”.'),
+      ...(shown.length > 200 ? [h('p', { class: 'empty-note' }, 'Showing the newest 200. Narrow it down to see older ones.')] : []));
+  };
+  const sel = (label, key, opts) => h('label', { class: 'log-filter' }, label,
+    h('select', { 'aria-label': label, onchange: (e) => { actFilter[key] = e.target.value; draw(); } },
+      opts.map(([v, t]) => h('option', { value: v, selected: actFilter[key] === v }, t))));
+  if (actFilter.who && !people.includes(actFilter.who)) actFilter.who = '';
+  draw();
+  return h('section', { class: 'panel' },
+    h('div', { class: 'log-filters' },
+      sel('Who', 'who', [['', 'Everyone'], ...people.map((p) => [p, p])]),
+      sel('What kind', 'kind', [['', 'Every kind'], ...ACT_KINDS.map(([k, t]) => [k, t]), ['root', '🗝️ Anything Root did']])),
+    box);
 }
 

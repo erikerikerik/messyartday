@@ -55,7 +55,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
    - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
 0c. FYI: the silicalayer.ai zone injects Cloudflare's bot-challenge script and the Web Analytics beacon into HTML. Our CSP blocks both (two console errors), and the app is unaffected. These are zone-wide settings, so we leave them alone (scope rule).
 1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
-2. T1.15, T1.17 and T1.18 done (T1.15 2026-12-23 12:55 PT). Next pick: T1.19/T1.20 (Root "why?", Activity filter), T1.16 season tools, or T1.9 timeline.
+2. T1.15 and T1.17–T1.20 done (T1.19/T1.20 2026-12-23 13:09 PT). Next pick: T1.16 season tools (specced, no open questions), T1.9 timeline, or the T1.8/T1.11 phone polish.
 2b. T1.9 timeline scrubber (`06` §6) moves after them. It's for planning; on the day, T1.18 does the job.
 4. Flag for Aiya (unchanged): 31 cleanup slots vs. 36 families owing 2+ in the demo.
 5. Add `GET /api/cards/{id}/targets?day=&trade=` to `05-api.md` (the mock's `dropTargets`), and `adminWarning` → part of `check-drop` for the admin.
@@ -104,13 +104,13 @@ Order matters. Each line is one shippable chunk.
   - One-tap actions on each: **Call** (phone link), **No-show** (frees the spot and keeps who was assigned in the history and on the card), and **Who's free** (families and volunteers with no shift right then, nearest first by area).
   - Phone-first (the coordinator walks the grounds). The iPad runs this too and doubles as check-in for parents without a phone. **Erik confirmed 2026-12-23 12:49 PT.**
   - The screen is only as good as its inputs: without "I'm here" taps it can show the schedule, not who's missing. Say so on the screen when check-ins are low.
-- [ ] T1.19 Root asks "Why are you using Root?" before any Root-only action that unlocks something (team changes, end-of-year reset). The answer goes in the Activity line. From Grok's list, Erik said yes 2026-12-23 12:20 PT.
+- [x] T1.19 Root asks "Why are you using Root?" before any Root-only action that unlocks something (team changes, end-of-year reset). The answer goes in the Activity line. From Grok's list, Erik said yes 2026-12-23 12:20 PT.
   - **Root actions get emailed** (Erik, 2026-12-23 12:21 PT): every Root action sends its Activity line (who, what, when, the "why" answer) to `admin@ecpckids.com` **and** `president@ecpckids.com`.
     - Live only. **The demo never sends email**: it shows a "Would email admin@ and president@" note in the demo outbox instead, so those inboxes aren't spammed.
     - President@ is the real check: if someone takes over the Root account, they also control admin@'s inbox and could delete the notice there.
     - Nobody can turn it off inside the app, not even Root. It goes to the front of the email queue (priority 1, `08`). Root actions are rare, so it won't hit DreamHost's email cap.
     - Add a row to `08-notifications.md` when Target 2 starts.
-- [ ] T1.20 Activity page: filter by person and by kind of change (it shows the last 80 with no filter today). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
+- [x] T1.20 Activity page: filter by person and by kind of change (it shows the last 80 with no filter today). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 - [x] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
 
 ## Todo: Target 2, the real app (later; see `10` milestones M0–M7)
@@ -119,6 +119,13 @@ Order matters. Each line is one shippable chunk.
 - [ ] Export one family's data, and remove one family completely (privacy requests and handovers). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 
 ## Done
+- 2026-12-23 13:09 PT · Claude cloud: **T1.19 Root says why, and root actions are flagged for email; T1.20 Activity filters** (Erik: "Build T1.19 and T1.20").
+  - **Root's reason.** Root-only team changes (give a role, Revoke) now ask "Why are you using Root?" in the same form or pop-up, with a note that it goes in the Activity log and is emailed to admin@ecpckids.com and president@ecpckids.com ("Demo: nothing is sent"). The server refuses without a reason (`setRole(email, role, reason)`, 4+ characters, checked after the email checks). The Activity line ends with `Why: "…"`.
+  - **Email.** Every audit entry made while signed in as root (any action, not only team changes) gets `rootEmail: {to: [admin@, president@], sent: false}` and a row in `state.outbox`. Activity shows "📧 Would be emailed to admin@ecpckids.com and president@ecpckids.com". The demo never sends; the live server must send these and they can't be turned off (see the T1.19 notes above). `ROOT_WATCHERS` is in `seed-demo.js` next to `OWNER_EMAIL`.
+  - Not yet covered: the end-of-year reset (T1.16) isn't built; it should use the same reason prompt.
+  - **Activity filters.** Two dropdowns: **Who** (everyone in the log) and **What kind** (moves and trades, event day, check-offs, stations/families/templates, spreadsheets, team roles, committee, "🗝️ Anything Root did"). A count line ("12 of 340 changes"), the newest 200 shown, and "Nothing matches" when empty. Filters stay while you move between Admin tabs. It now reads the whole log (up to 1,000) instead of the last 80.
+  - Fixed along the way: the header printed the word "null" for Root, which has no family, so no My shifts or bell. Activity now says "a co-admin" / "the admin" instead of "coadmin".
+  - Tests: new `tests/e2e/rootlog.cjs`. `admin.cjs` now gives a reason when root adds a co-admin. `theme.cjs` audits Activity in Calm. All pass except `frontdoor.cjs` (stale, see the T1.17 entry). The coordinator guide doesn't describe the reason prompt or the filters yet.
 - 2026-12-23 12:55 PT · Claude cloud: **T1.15 printable sign-in sheets** (Erik: "Build T1.15 next"). New **🖨️ Print** tab in Admin (`#/admin/print`), for coordinators only.
   - Pick a day (Sunday is picked by default; "Extra days" covers the test day) and a kind:
     - **Station sheets** (`07`): one page per station for that day, rows in time order.

@@ -11,7 +11,7 @@
 
 import { indexState, inLockWindow } from './rules.js';
 import { dayKey, parts, shiftWhen } from './util.js';
-import { OWNER_EMAIL } from './seed-demo.js';
+import { OWNER_EMAIL, ROOT_WATCHERS } from './seed-demo.js';
 
 export const ROLE_LABEL = { owner: 'Root (ECPC)', admin: 'Admin', coadmin: 'Co-admin', parent: 'Parent' };
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
@@ -650,13 +650,15 @@ export function makeAdmin(ctx) {
         canEdit: role() === 'owner',
       });
     },
-    async setRole(email, newRole) {
+    async setRole(email, newRole, reason = '') {
       need('owner');
       const st = S();
       const e = norm(email).toLowerCase();
       if (!EMAIL_RE.test(e)) throw new ApiError('INVALID', 'That doesn’t look like an email address.', 422);
       if (e === OWNER_EMAIL) throw new ApiError('ROOT', `${OWNER_EMAIL} is the root account. It can’t be changed or removed.`);
       if (!['admin', 'coadmin', 'parent'].includes(newRole)) throw new ApiError('INVALID', 'Unknown role.', 422);
+      const why = norm(reason);
+      if (why.length < 4) throw new ApiError('REASON', 'Say in a few words why you’re using Root. It goes in the Activity log and is emailed to admin@ and president@.', 422);
       let u = st.users.find((x) => x.email.toLowerCase() === e);
       if (!u && newRole === 'parent') throw new ApiError('NOT_FOUND', 'That email has no role to remove.', 404);
       const notes = [];
@@ -668,9 +670,10 @@ export function makeAdmin(ctx) {
       const before = u.role;
       if (newRole === 'parent' && !u.familyId) st.users = st.users.filter((x) => x !== u);
       else u.role = newRole;
-      audit('role_change', { details: { email: e, from: before, to: newRole } });
+      audit('role_change', { details: { email: e, from: before, to: newRole, reason: why.slice(0, 300) } });
       commit();
-      return { message: newRole === 'parent' ? `${e} is no longer ${ROLE_LABEL[before].toLowerCase()}.` : `${e} is now ${ROLE_LABEL[newRole].toLowerCase()}. ${notes.join(' ')}`.trim() };
+      const mail = ` Logged with your reason. On the live site this is emailed to ${ROOT_WATCHERS.join(' and ')}; the demo sends nothing.`;
+      return { message: (newRole === 'parent' ? `${e} is no longer ${ROLE_LABEL[before].toLowerCase()}.` : `${e} is now ${ROLE_LABEL[newRole].toLowerCase()}. ${notes.join(' ')}`.trim()) + mail };
     },
 
     // ---------------------------------------------------------------- spreadsheet export / import
