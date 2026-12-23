@@ -3,7 +3,7 @@
 // mirror docs/blueprint/05-api.md so api.http.js can drop in later.
 
 import { checkDemoPin, lockedUntil } from './pin-lock.js';
-import { buildDemoState, OWNER_EMAIL } from './seed-demo.js';
+import { buildDemoState, OWNER_EMAIL, seedEventDay } from './seed-demo.js';
 import { checkDrop, checkMoves, indexState, inLockWindow, placementCheck, swapCheck } from './rules.js';
 import { dayKey, shiftWhen } from './util.js';
 import { makeAdmin, ROLE_LABEL } from './mock-admin.js';
@@ -20,6 +20,7 @@ function load() {
     if (raw) return JSON.parse(raw);
   } catch { /* fall through to a fresh seed */ }
   const s = buildDemoState();
+  seedEventDay(s);
   freshSeed = true;
   localStorage.setItem(KEY, JSON.stringify(s));
   return s;
@@ -139,9 +140,20 @@ const admin = makeAdmin({
 if (freshSeed) { admin.seedTemplates(); commit(false); }
 if (!state.placeSigs) { state.placeSigs = placementSigs(state); commit(false); }
 const committee = makeCommittee({ S: () => state, commit, audit, viewer, nid, now, ApiError, clone });
-if (!state.committee) { committee.ensure(); commit(false); } // older saved demos predate the Committee board
+if (!state.committee) { committee.ensure(); commit(false); }
+if (!state.eventDaySeeded) { seedEventDay(state); commit(false); } // older saved demos predate event-day practice data // older saved demos predate the Committee board
 
 const CHECKIN_OPENS_MIN = 30;
+/** A check-in counts while the card is still in the spot it was made for, and once the clock has passed it. */
+function checkinOf(card) {
+  const chk = state.checkins?.[card.id];
+  return chk && chk.slotId === card.slotId && new Date(chk.at) <= new Date(now()) ? chk : null;
+}
+const openReports = () => (state.shortReports || []).filter((r) => !r.resolvedAt && new Date(r.at) <= new Date(now()));
+function lastNoShow(card) {
+  const n = (state.noShows || []).filter((x) => x.cardId === card.id).pop();
+  return n && card.slotId == null ? { what: n.what, at: n.at } : null;
+}
 /** My placed card whose shift is on now (or starts within 30 minutes). */
 function onShiftCard(cardId) {
   const card = ownCard(cardId);
@@ -216,11 +228,11 @@ export const api = {
     const cards = state.cards.filter((c) => c.familyId === fam).map((c) => {
       const sl = c.slotId != null ? ix.slot.get(c.slotId) : null;
       const station = sl ? ix.station.get(sl.stationId) : null;
-      const chk = state.checkins?.[c.id];
-      const short = sl && (state.shortReports || []).find((r) => r.slotShiftId === sl.shiftId && r.stationId === sl.stationId && !r.resolvedAt);
+      const chk = checkinOf(c);
+      const short = sl && openReports().find((r) => r.slotShiftId === sl.shiftId && r.stationId === sl.stationId);
       return { ...c, slot: sl, shift: sl ? ix.shift.get(sl.shiftId) : null, station, area: station ? state.areas.find((a) => a.id === station.area) || null : null,
         lockedReason: sl && inLockWindow(ix.shift.get(sl.shiftId), now(), state.settings) ? 'Changes closed' : null,
-        checkedInAt: chk && chk.slotId === c.slotId ? chk.at : null, shortReportedAt: short ? short.at : null };
+        checkedInAt: chk ? chk.at : null, shortReportedAt: short ? short.at : null, noShow: lastNoShow(c) };
     }).sort((a, b) => (a.shift ? new Date(a.shift.start) : Infinity) - (b.shift ? new Date(b.shift.start) : Infinity));
     return clone(cards);
   },
@@ -230,8 +242,8 @@ export const api = {
   async checkIn(cardId) {
     const { card, sl, sh } = onShiftCard(cardId);
     state.checkins ||= {};
-    const prev = state.checkins[cardId];
-    if (prev && prev.slotId === card.slotId) return clone(prev);
+    const prev = checkinOf(card);
+    if (prev) return clone(prev);
     state.checkins[cardId] = { at: new Date(now()).toISOString(), userId: viewer().id, slotId: card.slotId, shiftId: sh.id, stationId: sl.stationId };
     audit('check_in', { cardId, familyId: card.familyId, what: describeCard(card) });
     commit();
@@ -241,13 +253,104 @@ export const api = {
   async reportShort(cardId) {
     const { card, sl, sh } = onShiftCard(cardId);
     state.shortReports ||= [];
-    const open = state.shortReports.find((r) => r.slotShiftId === sh.id && r.stationId === sl.stationId && !r.resolvedAt);
+    const open = openReports().find((r) => r.slotShiftId === sh.id && r.stationId === sl.stationId);
     if (open) return clone(open);
     const r = { id: nid(), stationId: sl.stationId, slotShiftId: sh.id, at: new Date(now()).toISOString(), userId: viewer().id, familyId: card.familyId, resolvedAt: null };
     state.shortReports.push(r);
     audit('short_report', { cardId, familyId: card.familyId, what: describeCard(card) });
     commit();
     return clone(r);
+  },
+
+  // --- Coordinator "Right now" (T1.18) ----------------------------------------------
+  /** Only what needs the coordinator: stations short of people, "We're short" reports, empty spots in the next hour. */
+  async rightNow() {
+    if (!isAdmin()) throw new ApiError('FORBIDDEN', 'Only the coordinators can do that.', 403);
+    const ix = indexState(state);
+    const t = new Date(now()).getTime();
+    const famOf = (id) => { const f = state.families.find((x) => x.id === id); return { id: f.id, displayName: f.displayName, icon: f.icon, parents: f.parents }; };
+    const onNow = state.shifts.filter((sh) => !sh.flexible && new Date(sh.start).getTime() <= t && t < new Date(sh.end).getTime());
+    const soon = state.shifts.filter((sh) => !sh.flexible && new Date(sh.start).getTime() > t && new Date(sh.start).getTime() <= t + 3600e3);
+    const reports = openReports();
+    const spots = (sh) => {
+      const byStation = new Map();
+      for (const sl of state.slots.filter((x) => x.shiftId === sh.id)) {
+        const st = ix.station.get(sl.stationId);
+        if (!byStation.has(st.id)) byStation.set(st.id, { station: st, area: state.areas.find((a) => a.id === st.area) || null, shift: sh, needed: 0, here: [], missing: [], empty: 0, noShows: [] });
+        const g = byStation.get(st.id);
+        g.needed++;
+        const card = state.cards.find((c) => c.slotId === sl.id);
+        if (!card) { g.empty++; const ns = (state.noShows || []).filter((n) => n.slotId === sl.id); g.noShows.push(...ns.map((n) => ({ ...n, family: famOf(n.familyId) }))); continue; }
+        const chk = checkinOf(card);
+        (chk ? g.here : g.missing).push({ cardId: card.id, family: famOf(card.familyId), checkedInAt: chk?.at || null });
+      }
+      return [...byStation.values()];
+    };
+    const GRACE = 10 * 60e3;
+    const items = [];
+    let assigned = 0, here = 0;
+    for (const sh of onNow) {
+      const started = t - new Date(sh.start).getTime();
+      for (const g of spots(sh)) {
+        assigned += g.here.length + g.missing.length; here += g.here.length;
+        const report = reports.find((r) => r.stationId === g.station.id && r.slotShiftId === sh.id) || null;
+        const short = started >= GRACE ? g.needed - g.here.length : g.empty;
+        if (short <= 0 && !report) continue;
+        items.push({ kind: short > 0 ? 'short' : 'report', ...g, short, startedMin: Math.round(started / 60e3), report: report && { ...report, family: famOf(report.familyId) }, graceOver: started >= GRACE });
+      }
+    }
+    for (const sh of soon) for (const g of spots(sh)) if (g.empty) items.push({ kind: 'empty', ...g, short: g.empty, startsInMin: Math.round((new Date(sh.start).getTime() - t) / 60e3) });
+    const rank = { short: 0, report: 1, empty: 2 };
+    items.sort((a, b) => rank[a.kind] - rank[b.kind] || b.short - a.short || (b.startedMin || 0) - (a.startedMin || 0));
+    const changes = state.shifts.flatMap((sh) => [sh.start, sh.end]).map((x) => new Date(x).getTime()).filter((x) => x > t).sort((a, b) => a - b);
+    const eventDays = [...new Set(state.shifts.filter((s) => s.type !== 'extra').map((s) => dayKey(s.start)))].sort();
+    return clone({ now: now(), isEventDay: eventDays.includes(dayKey(now())), eventDays, items, onNowCount: onNow.length, assigned, here,
+      nextChange: changes.length ? new Date(changes[0]).toISOString() : null });
+  },
+  /** Families with no shift on right now; anyone who checked in earlier today is listed first (they're on site). */
+  async whoIsFree() {
+    if (!isAdmin()) throw new ApiError('FORBIDDEN', 'Only the coordinators can do that.', 403);
+    const ix = indexState(state);
+    const t = new Date(now()).getTime(), today = dayKey(now());
+    const busy = new Set(), onSite = new Map();
+    for (const c of state.cards) {
+      if (c.slotId == null) continue;
+      const sh = ix.shift.get(ix.slot.get(c.slotId).shiftId);
+      if (sh.flexible) continue;
+      if (new Date(sh.start).getTime() - 30 * 60e3 <= t && t < new Date(sh.end).getTime()) busy.add(c.familyId);
+      const chk = checkinOf(c);
+      if (chk && dayKey(chk.at) === today) onSite.set(c.familyId, chk.at);
+    }
+    return clone(state.families.filter((f) => !busy.has(f.id)).map((f) => ({ id: f.id, displayName: f.displayName, icon: f.icon, parents: f.parents, onSiteSince: onSite.get(f.id) || null }))
+      .sort((a, b) => (!!b.onSiteSince - !!a.onSiteSince) || a.displayName.localeCompare(b.displayName)).slice(0, 12));
+  },
+  /** No-show: the card goes back to the family's tray, the spot opens, and who was there stays on record. */
+  async markNoShow(cardId) {
+    if (!isAdmin()) throw new ApiError('FORBIDDEN', 'Only the coordinators can do that.', 403);
+    const card = state.cards.find((c) => c.id === cardId);
+    if (!card || card.slotId == null) throw new ApiError('GONE', 'That card isn’t on a shift any more.');
+    if (checkinOf(card)) throw new ApiError('HERE', 'They already checked in.');
+    const sl = state.slots.find((x) => x.id === card.slotId);
+    const what = describeCard(card);
+    state.noShows ||= [];
+    const rec = { id: nid(), cardId, familyId: card.familyId, slotId: sl.id, shiftId: sl.shiftId, stationId: sl.stationId, what, at: new Date(now()).toISOString(), by: viewer().id };
+    state.noShows.push(rec);
+    card.slotId = null; card.openToTrade = false; card.tradeNote = ''; card.version++; card.source = 'admin'; card.adminMovedAt = rec.at;
+    supersede([card.id]);
+    notify(card.familyId, 'no_show', `The coordinator marked you as not here for ${what}. If you are here, please find the coordinator.`);
+    audit('no_show', { cardId, familyId: card.familyId, family: famName(card.familyId), what });
+    commit();
+    return { message: `Marked not here. ${what.split(', ').pop()} has an open spot now.` };
+  },
+  /** The coordinator sent help for a "We're short" report. */
+  async resolveShort(reportId) {
+    if (!isAdmin()) throw new ApiError('FORBIDDEN', 'Only the coordinators can do that.', 403);
+    const r = (state.shortReports || []).find((x) => x.id === reportId);
+    if (!r || r.resolvedAt) throw new ApiError('GONE', 'That report was already handled.');
+    r.resolvedAt = new Date(now()).toISOString(); r.resolvedBy = viewer().id;
+    audit('short_resolved', { station: state.stations.find((x) => x.id === r.stationId)?.name });
+    commit();
+    return { message: 'Marked as handled.' };
   },
 
   // --- Card actions -----------------------------------------------------------

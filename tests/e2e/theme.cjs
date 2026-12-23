@@ -137,6 +137,13 @@ async function check(p, name) {
       await check(p, name);
       if (name === 'board') await p.screenshot({ path: path.join(OUT, 'calm-board-1280.png') });
     }
+    // The coordinator's Right now screen on event day (T1.18).
+    await p.evaluate(async () => { const { api } = await import('/js/api.mock.js'); api.demo.setClock('2027-04-18T10:45:00-07:00'); });
+    await p.goto(`${BASE}/board/#/now`); await p.reload(); await p.waitForTimeout(700);
+    if (!await p.locator('.fire').count()) fail('right now: no cards to audit');
+    await check(p, 'right now');
+    await p.screenshot({ path: path.join(OUT, 'calm-rightnow-1280.png'), fullPage: true });
+    await p.evaluate(async () => { const { api } = await import('/js/api.mock.js'); api.demo.setClock('2027-03-15T10:00:00-07:00'); });
     // And back: one tap restores Playful.
     await eyes.hover();
     await p.waitForSelector('#look-options:not([inert])', { state: 'attached' });

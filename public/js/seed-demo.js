@@ -188,3 +188,38 @@ function shiftOf(state, card) {
 function famName(state, familyId) {
   return state.families.find((f) => f.id === familyId).displayName;
 }
+
+/**
+ * Event-day practice data for the coordinator's "Right now" screen (T1.18): most people on the
+ * event weekend tap "I'm here" a few minutes before their shift; about 1 in 14 never do, and one
+ * station reports it's short. A check-in only counts once the demo clock passes it, so the same
+ * data works at every clock preset. The default viewer (Otter family) is left out, so their own
+ * card starts unchecked.
+ */
+export function seedEventDay(state) {
+  const rng = mulberry32(DEMO_SEED + 2);
+  const otter = state.families.find((f) => f.animal === 'Otter');
+  const shifts = new Map(state.shifts.filter((s) => s.type !== 'extra').map((s) => [s.id, s]));
+  const slots = new Map(state.slots.map((s) => [s.id, s]));
+  const users = new Map();
+  for (const u of state.users) if (u.familyId != null && !users.has(u.familyId)) users.set(u.familyId, u.id);
+  state.checkins = {};
+  for (const c of state.cards) {
+    const sl = c.slotId != null ? slots.get(c.slotId) : null;
+    const sh = sl && shifts.get(sl.shiftId);
+    if (!sh || c.familyId === otter?.id) continue;
+    if (rng() < 0.07) continue; // a no-show, or someone who forgot to tap
+    const early = Math.floor(rng() * 20) - 3; // 20 minutes early to 3 minutes late
+    state.checkins[c.id] = { at: new Date(new Date(sh.start).getTime() - early * 60e3).toISOString(), userId: users.get(c.familyId), slotId: c.slotId, shiftId: sh.id, stationId: sl.stationId };
+  }
+  // One "We're short" report at a station where everyone did check in, so it shows on its own.
+  const quest = state.stations.find((s) => s.name === 'Quest for Mess');
+  const ashburyAm = state.shifts.find((s) => s.code === 'F');
+  const card = quest && ashburyAm && state.cards.find((c) => {
+    const sl = c.slotId != null && slots.get(c.slotId);
+    return sl && sl.stationId === quest.id && sl.shiftId === ashburyAm.id && state.checkins[c.id];
+  });
+  state.shortReports = card ? [{ id: state.nextId++, stationId: quest.id, slotShiftId: ashburyAm.id, at: '2027-04-18T10:20:00-07:00', userId: users.get(card.familyId), familyId: card.familyId, resolvedAt: null }] : [];
+  state.noShows = [];
+  state.eventDaySeeded = true;
+}

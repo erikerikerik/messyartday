@@ -140,3 +140,10 @@ html[data-theme="calm"] .now-card.ending { background: #fff4d6; border-color: #7
 html[data-theme="calm"] .now-card.ending .time-bar i { background: #7a4f00; }
 html[data-theme="calm"] .next-card.soon { border-color: #1f5fbf; }
 html[data-theme="calm"] .today-tag .soon { background: #fff4d6; border-color: #7a4f00; color: #1a1a1a; }
+
+/* Coordinator "Right now" (T1.18): red for short, amber for a report, blue for empty spots soon. */
+html[data-theme="calm"] .fire.short { background: #fde7e5; border-color: #b3261e; }
+html[data-theme="calm"] .fire.report { background: #fff4d6; border-color: #7a4f00; }
+html[data-theme="calm"] .fire.empty { background: #e7f0fb; border-color: #1f5fbf; }
+html[data-theme="calm"] .all-clear:not(.quiet) { background: #e6f4ea; border-color: #1e6e31; }
+html[data-theme="calm"] :is(.rn-warn, .today-noshow) { background: #fff4d6; border-color: #7a4f00; }

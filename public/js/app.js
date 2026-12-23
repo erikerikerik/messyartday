@@ -12,6 +12,7 @@ import { modal, toast, splat } from './ui.js';
 import { snakeBoard } from './snake.js';
 import { renderAdmin, tellFamilies } from './admin.js';
 import { renderCommittee, myJobsSection } from './committee.js';
+import { renderRightNow } from './rightnow.js';
 import { getSession, markApplied, signOut } from './session.js';
 import { themePicker, isCalm } from './theme.js';
 
@@ -74,6 +75,7 @@ async function renderHeader(route) {
     h('nav', { class: 'nav', 'aria-label': 'Main' },
       me.family && link('#/mine', 'My shifts', '🃏', route.name === 'mine'),
       link(`#/board/${route.name === 'board' && route.day ? route.day : '2027-04-18'}`, 'The board', '🗂️', route.name === 'board'),
+      isAdmin() && link('#/now', 'Right now', '⏱', route.name === 'now'),
       isAdmin() && h('a', { href: '#/admin', 'aria-current': route.name === 'admin' ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, '🧭'), 'Admin',
         me.reminders ? h('span', { class: 'count-dot', 'aria-label': `${me.reminders} families to tell` }, me.reminders) : null),
       committee.canSee && link('#/committee', 'Committee', '📋', route.name === 'committee'),
@@ -509,7 +511,8 @@ async function renderMine(view) {
   };
 
   const myCard = (c) => h('article', { class: `my-card${c.slotId ? '' : ' tray'}${movedByAdmin(c) ? ' needs' : ''}` },
-    movedByAdmin(c) && h('span', { class: 'moved-tag' }, '🧭 Moved by the coordinator. Please look it over.'),
+    c.noShow ? h('span', { class: 'moved-tag' }, `🚫 Marked not here for ${c.noShow.what}. If you were there, tell the coordinator.`)
+      : movedByAdmin(c) && h('span', { class: 'moved-tag' }, '🧭 Moved by the coordinator. Please look it over.'),
     h('span', { class: 'big-icon', 'aria-hidden': 'true' }, c.station ? c.station.icon : '🃏'),
     h('span', { class: 'when' }, c.shift ? shiftWhen(c.shift) : 'Not placed yet'),
     h('span', { class: 'where' }, c.station ? c.station.name : 'This card is in your tray. Pick an open spot on the board.'),
@@ -660,6 +663,8 @@ async function renderToday() {
   const app = $('#app');
   app.replaceChildren(h('div', { class: 'today' },
     h('p', { class: 'eyebrow today-clock' }, `${dayLabel(nowIso)} · ${clockAt(nowIso)}`),
+    cards.filter((c) => c.noShow && dayKey(c.noShow.at) === today).map((c) => h('p', { class: 'today-noshow' },
+      `🚫 The coordinator marked you as not here for ${c.noShow.what}. If you’re here, please find the coordinator.`)),
     onNow.map(nowCard),
     !onNow.length && !next && empty('🎉', timed.length ? 'All done. Thank you!' : 'No shifts on your card', timed.length ? 'Your family’s shifts are finished.' : 'Open My shifts to see your family’s cards.'),
     !onNow.length && next && dayKey(next.shift.start) !== today && empty('☀️', 'No shift right now', 'Nothing for you today.'),
@@ -697,11 +702,15 @@ async function refresh() {
   if (route.name === 'board') await renderBoard(route.day);
   else if (route.name === 'admin') await renderAdmin(route.day, { me, refresh });
   else if (route.name === 'committee') await renderCommittee({ me, refresh });
+  else if (route.name === 'now') await renderRightNow({ me });
   else await renderMine(route.day);
   clearInterval(ui.tick);
   // The event-day card counts down, so redraw it every minute (skipped while a dialog or drag is open).
-  if (route.name === 'mine' && document.querySelector('.today')) ui.tick = setInterval(() => {
-    if (!document.querySelector('dialog[open]') && !drag.active && document.querySelector('.today')) api.me().then((m) => { me = m; return renderToday(); });
+  // The coordinator's Right now screen too.
+  if (document.querySelector('.today, .rightnow')) ui.tick = setInterval(() => {
+    if (document.querySelector('dialog[open]') || drag.active) return;
+    if (document.querySelector('.today')) api.me().then((m) => { me = m; return renderToday(); });
+    else if (document.querySelector('.rightnow')) renderRightNow({ me });
   }, 60e3);
 }
 // The board lives behind the public page's sign-in. No session: back to the front door,
