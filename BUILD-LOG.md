@@ -55,7 +55,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
    - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
 0c. FYI: the silicalayer.ai zone injects Cloudflare's bot-challenge script and the Web Analytics beacon into HTML. Our CSP blocks both (two console errors), and the app is unaffected. These are zone-wide settings, so we leave them alone (scope rule).
 1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
-2. T1.15 and T1.17–T1.20 done (T1.19/T1.20 2026-12-23 13:09 PT). Next pick: T1.16 season tools (specced, no open questions), T1.9 timeline, or the T1.8/T1.11 phone polish.
+2. T1.15–T1.20 done (T1.16 2026-12-23 13:28 PT). Next: Claude writes a Root user manual (`public/help/root.html`; Erik asked 2026-12-23). After that: T1.9 timeline, or the T1.8/T1.11 phone polish.
 2b. T1.9 timeline scrubber (`06` §6) moves after them. It's for planning; on the day, T1.18 does the job.
 4. Flag for Aiya (unchanged): 31 cleanup slots vs. 36 families owing 2+ in the demo.
 5. Add `GET /api/cards/{id}/targets?day=&trade=` to `05-api.md` (the mock's `dropTargets`), and `adminWarning` → part of `check-drop` for the admin.
@@ -76,7 +76,7 @@ Order matters. Each line is one shippable chunk.
 - [x] T1.13 Owner role: `admin@ecpckids.com` above admin; assigns/revokes the MAD admin; recovery path (demo simulates it in "View as")
 - [ ] T1.14 PIN sign-in screen (mocked in the demo), emailed-PIN wording
 - [x] T1.15 Printables: per-station and per-shift sign-in sheets with Signature + Time-in columns (`07`)
-- [ ] T1.16 Season tools: archive, wipe, copy layout forward to next year
+- [x] T1.16 Season tools: archive, wipe, copy layout forward to next year
   - 2026-12-23 12:07 PT · **Erik's spec (from brainstorming with Grok), build soon.** One "End-of-year housekeeping" panel, **root (`admin@ecpckids.com`) only**; the admin and co-admins don't see it.
     1. **Download this year's complete archive** (button). Helper: "This saves everything — families, shifts, stations, and notes — so you can look it up later if needed." One .xlsx (our own writer), a sheet per kind of data plus a "Read me" sheet.
     2. After the download, a checkbox: **"I opened the archive and can read it."** Both reset buttons stay locked until it's ticked.
@@ -119,10 +119,21 @@ Order matters. Each line is one shippable chunk.
 - [ ] Export one family's data, and remove one family completely (privacy requests and handovers). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 
 ## Done
+- 2026-12-23 13:28 PT · Claude cloud: **T1.16 End-of-year housekeeping** (Erik: "Build T1.16 next"). Admin → **🌱 New year**, root only. The admin and co-admins don't get the tab, and the server refuses them.
+  - **1 · Download this year's complete archive.** One .xlsx (`…-ARCHIVE-<serial>.xlsx`): the usual workbook tabs (Read me, Families, Stations, Board, Sign-ins, Committee) plus the whole **Activity** log. It has the privacy line "Keep this file somewhere private, like ECPC's shared drive." Logged as `archive`.
+  - **2 · "I opened the archive and can read it."** The checkbox waits for a download, and both resets stay locked until it's ticked. The gate counts only a download in this page load: a reload locks it again. The server also needs the serial of the latest archive.
+  - **3 · Start fresh for <next year>.** Type `START FRESH`, plus Root's reason (T1.19), emailed to admin@ and president@ on the live site. It shows ✕ Cleared and ✓ Kept lists with counts.
+    - **Clears:** families, cards, preferences, every account but root (including the admin and co-admins), sign-ins, check-offs, trades, notifications, reminders, exports, imports and recoveries, event-day check-ins, reports and no-shows, and this year's Activity.
+    - **Keeps:** root, stations and spots, station templates, and the committee job list and role names. Jobs keep their to-do text with the ticks cleared.
+    - **Dates:** shifts and MAD day move **52 weeks** (same weekday: Sun 2027-04-18 → Sun 2028-04-16). Committee due dates move a **calendar year** (2026-08-31 → 2027-08-31), since those are calendar deadlines. Erik can say if he wants otherwise.
+    - **After:** one Activity line ("started fresh for 2028. Why: …"), anonymous totals in `pastSeasons` (families, shifts owed and filled, trades, check-ins, archive serial, with no names, emails or phones), and a **"2028 is ready. Next:"** card linking Team (pick the admin), Spreadsheet/Families (import), Stations (check the moved times) and Committee (put names on jobs).
+  - **Danger zone · Full Wipe – erase everything.** Red, set apart, Grok's wording. Same gate, type `ERASE EVERYTHING`. It also removes stations, spots, shifts, templates and the committee board. Root survives, and MAD day becomes the same month and day next year.
+  - On the demo both act on the pretend data in this browser only; **Reset demo** brings it all back.
+  - Fixed: Right now crashed when a year has no shifts (after a Full Wipe). It now says "There are no shifts yet."
+  - Tests: new `tests/e2e/season.cjs`. It checks that only root sees it, the server and the page refuse without an archive, a reload re-locks, the tick unlocks, wrong and lowercase phrases are refused, a reason is required, everything kept and cleared, date moves, the Activity line with the email mark, totals without contact details, the next-steps card, Full Wipe, and every page opening without errors on an empty year after each reset. `theme.cjs` audits the New year page in Calm. All pass except `frontdoor.cjs` (stale, see the T1.17 entry).
 - 2026-12-23 13:09 PT · Claude cloud: **T1.19 Root says why, and root actions are flagged for email; T1.20 Activity filters** (Erik: "Build T1.19 and T1.20").
   - **Root's reason.** Root-only team changes (give a role, Revoke) now ask "Why are you using Root?" in the same form or pop-up, with a note that it goes in the Activity log and is emailed to admin@ecpckids.com and president@ecpckids.com ("Demo: nothing is sent"). The server refuses without a reason (`setRole(email, role, reason)`, 4+ characters, checked after the email checks). The Activity line ends with `Why: "…"`.
   - **Email.** Every audit entry made while signed in as root (any action, not only team changes) gets `rootEmail: {to: [admin@, president@], sent: false}` and a row in `state.outbox`. Activity shows "📧 Would be emailed to admin@ecpckids.com and president@ecpckids.com". The demo never sends; the live server must send these and they can't be turned off (see the T1.19 notes above). `ROOT_WATCHERS` is in `seed-demo.js` next to `OWNER_EMAIL`.
-  - Not yet covered: the end-of-year reset (T1.16) isn't built; it should use the same reason prompt.
   - **Activity filters.** Two dropdowns: **Who** (everyone in the log) and **What kind** (moves and trades, event day, check-offs, stations/families/templates, spreadsheets, team roles, committee, "🗝️ Anything Root did"). A count line ("12 of 340 changes"), the newest 200 shown, and "Nothing matches" when empty. Filters stay while you move between Admin tabs. It now reads the whole log (up to 1,000) instead of the last 80.
   - Fixed along the way: the header printed the word "null" for Root, which has no family, so no My shifts or bell. Activity now says "a co-admin" / "the admin" instead of "coadmin".
   - Tests: new `tests/e2e/rootlog.cjs`. `admin.cjs` now gives a reason when root adds a co-admin. `theme.cjs` audits Activity in Calm. All pass except `frontdoor.cjs` (stale, see the T1.17 entry). The coordinator guide doesn't describe the reason prompt or the filters yet. Deployed; `rootlog` and `admin` pass live.

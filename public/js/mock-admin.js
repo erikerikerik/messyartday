@@ -40,6 +40,10 @@ export function hhmm(iso) {
   return `${String(h).padStart(2, '0')}:${p.minute}`;
 }
 const norm = (v) => String(v ?? '').trim();
+// Date moves for the yearly reset. They change only the YYYY-MM-DD part of a string, so local times and offsets stay as written.
+const shiftDate = (str, fn) => String(str).replace(/^(\d{4})-(\d{2})-(\d{2})/, (_, y, m, d) => { const t = new Date(Date.UTC(+y, +m - 1, +d)); fn(t); return t.toISOString().slice(0, 10); });
+const plusWeeks = (str, w) => shiftDate(str, (t) => t.setUTCDate(t.getUTCDate() + 7 * w)); // same weekday: MAD is a Sunday
+const plusYear = (str) => shiftDate(str, (t) => t.setUTCFullYear(t.getUTCFullYear() + 1)); // calendar deadlines
 const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const dayDiff = (a, b) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 864e5);
 
@@ -676,19 +680,88 @@ export function makeAdmin(ctx) {
       return { message: (newRole === 'parent' ? `${e} is no longer ${ROLE_LABEL[before].toLowerCase()}.` : `${e} is now ${ROLE_LABEL[newRole].toLowerCase()}. ${notes.join(' ')}`.trim()) + mail };
     },
 
+    // ---------------------------------------------------------------- end-of-year housekeeping (T1.16, root only)
+    /** What each reset clears and keeps, plus whether an archive was downloaded. */
+    async seasonInfo() {
+      need('owner');
+      const st = S();
+      const c = st.committee || { roles: [], jobs: [] };
+      return clone({
+        year: st.season.year, eventDay: st.season.eventDay, nextEventDay: plusWeeks(st.season.eventDay, 52),
+        counts: { families: st.families.length, cards: st.cards.length, placed: st.cards.filter((x) => x.slotId != null).length,
+          accounts: st.users.filter((u) => u.role !== 'owner').length, stations: st.stations.length, templates: st.templates.length,
+          jobs: c.jobs.length, roles: c.roles.length, activity: st.audit.length },
+        lastArchive: st.exports.find((e) => e.archive) ? { serial: st.exports.find((e) => e.archive).serial, at: st.exports.find((e) => e.archive).at } : null,
+        pastSeasons: st.pastSeasons || [],
+      });
+    },
+    /**
+     * kind 'fresh': clear families, cards, accounts, sign-ins, trades and this year's Activity; keep the
+     * station layout (moved 52 weeks on, same weekday), station templates and the committee job list
+     * (dates a year on, names and progress cleared). kind 'wipe': all of that plus stations, templates and
+     * the committee board. Root always survives. Needs the archive serial from this visit, the typed
+     * phrase and a reason (T1.19).
+     */
+    async seasonReset({ kind, phrase, reason, archiveSerial } = {}) {
+      need('owner');
+      const st = S();
+      const WANT = { fresh: 'START FRESH', wipe: 'ERASE EVERYTHING' };
+      if (!WANT[kind]) throw new ApiError('INVALID', 'Unknown reset.', 422);
+      const arch = st.exports.find((e) => e.archive);
+      if (!archiveSerial || !arch || arch.serial !== archiveSerial) throw new ApiError('ARCHIVE', 'Download this year’s archive first, open it, and tick the box.', 409);
+      if (norm(phrase) !== WANT[kind]) throw new ApiError('PHRASE', `Type ${WANT[kind]} in capitals to confirm.`, 422);
+      const why = norm(reason);
+      if (why.length < 4) throw new ApiError('REASON', 'Say in a few words why you’re using Root. It goes in the Activity log and is emailed to admin@ and president@.', 422);
+
+      const year = st.season.year;
+      const ix = indexState(st);
+      const summary = {
+        year, eventDay: st.season.eventDay, kind, resetAt: new Date(now()).toISOString(), archive: arch.serial,
+        families: st.families.length, shiftsOwed: st.cards.length, shiftsFilled: st.cards.filter((c) => c.slotId != null && ix.slot.get(c.slotId)).length,
+        trades: st.audit.filter((a) => a.action === 'trade_accept').length, checkIns: Object.keys(st.checkins || {}).length,
+      };
+      const root = st.users.find((u) => u.role === 'owner');
+      // People and this year's records.
+      st.families = []; st.users = [root]; st.cards = []; st.preferences = {}; st.trades = []; st.notifications = [];
+      st.signins = []; st.acks = {}; st.ackResets = {}; st.reminders = []; st.exports = [];
+      st.checkins = {}; st.shortReports = []; st.noShows = []; st.audit = [];
+      st.draft = null; st.recoveryVersion = null; st.recoveries = []; st.imports = []; st.placeSigs = {};
+      st.demo.viewerUserId = root.id;
+      if (kind === 'wipe') {
+        st.stations = []; st.slots = []; st.shifts = []; st.templates = [];
+        st.committee = { roles: [], jobs: [], viewers: [] };
+      } else {
+        for (const sh of st.shifts) { sh.start = plusWeeks(sh.start, 52); sh.end = plusWeeks(sh.end, 52); sh.locked = false; }
+        for (const t of st.templates) if (t.eventDay) t.eventDay = plusWeeks(t.eventDay, 52);
+        const c = st.committee || { roles: [], jobs: [], viewers: [] };
+        for (const r of c.roles) r.familyIds = [];
+        for (const j of c.jobs) Object.assign(j, { ownerFamilyIds: [], status: 'todo', state: '', next: '', outcome: '', notes: '', due: j.due ? plusYear(j.due) : j.due,
+          todos: (j.todos || []).map((t) => ({ ...t, done: false })), updatedAt: new Date(now()).toISOString(), updatedBy: null, history: [] });
+        c.viewers = [];
+        st.committee = c;
+      }
+      st.season = { year: year + 1, eventDay: kind === 'wipe' ? `${year + 1}-${st.season.eventDay.slice(5)}` : plusWeeks(st.season.eventDay, 52) };
+      st.pastSeasons = [summary, ...(st.pastSeasons || [])].slice(0, 20);
+      audit(kind === 'wipe' ? 'season_wipe' : 'season_fresh', { details: { year: year + 1, archive: arch.serial, reason: why.slice(0, 300), families: summary.families, shiftsFilled: summary.shiftsFilled } });
+      commit();
+      const mail = ` On the live site this is emailed to ${ROOT_WATCHERS.join(' and ')}; the demo sends nothing.`;
+      return { message: (kind === 'wipe' ? `Everything is erased. ${year + 1} starts from zero.` : `Started fresh for ${year + 1}. Next: pick the admin on Team, then import the new family list.`) + mail };
+    },
+
     // ---------------------------------------------------------------- spreadsheet export / import
     /** Everything for the workbook. Each export gets a serial; the site remembers what it sent. */
-    async exportData() {
+    async exportData({ archive = false } = {}) {
       need(...ANY);
+      if (archive) need('owner');
       const st = S();
       let serial;
       do serial = `MAD-${[0, 1].map(() => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => SERIAL_ABC[b % SERIAL_ABC.length]).join('')).join('-')}`;
       while (exportById(serial));
       const at = new Date(now()).toISOString();
-      st.exports.unshift({ serial, at, v: st.v + 1, by: viewer()?.name, snapshot: snapshotNow() });
+      st.exports.unshift({ serial, at, v: st.v + 1, by: viewer()?.name, snapshot: snapshotNow(), ...(archive ? { archive: true } : {}) });
       st.exports.length = Math.min(st.exports.length, 12);
       if (st.recoveryVersion === st.v) st.recoveryVersion++;
-      audit('export', { details: { serial } });
+      audit(archive ? 'archive' : 'export', { details: { serial } });
       commit();
       const ix = indexState(st);
       const signedIn = new Map();

@@ -9,16 +9,19 @@ import { committeeSay, COMMITTEE_ICON } from './committee.js';
 import { writeXlsx, readSpreadsheet, downloadBlob, excelDay, excelTime } from './xlsx.js';
 import { FAMILY_FIELDS } from './mock-admin.js';
 import { printPage } from './printables.js';
+import { seasonPage } from './season.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STATION_ICONS = ['🎨', '🖌️', '🫧', '🧽', '🧰', '🎈', '☕', '🦕', '🎉', '🌀', '🎠', '🛝', '🌋', '🚧', '🧴', '🍳', '☄️', '🥁', '🚗', 'ℹ️', '👕', '🗺️', '🧦', '🌈', '🪣', '🧪', '📋', '🚪', '🤝', '🎪', '🎵', '📸', '🧃', '🪁'];
 const FAMILY_ICONS = ['🦦', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐸', '🐧', '🦉', '🦆', '🐺', '🦄', '🐝', '🦋', '🐌', '🐞', '🐢', '🐙', '🦀', '🐬', '🐳', '🦭', '🦓', '🐘', '🦛', '🦒', '🦘', '🦙', '🦌', '🐰', '🦔', '🦡', '🦫', '🦥', '🦝', '🦩', '🦚', '🦜', '🦢'];
 const KIND_LABEL = { setup: '🧰 Setup', event: '🎨 MAD day', cleanup: '🧽 Cleanup', extra: '✨ Extra' };
 const AREA_COLORS = ['yellow', 'green', 'blue', 'purple', 'pink'];
-const PAGES = [
+const ALL_PAGES = [
   ['', '🏠', 'Overview'], ['signins', '👀', 'Sign-ins'], ['stations', '🎪', 'Stations'], ['families', '👪', 'Families'],
   ['sheet', '📊', 'Spreadsheet'], ['print', '🖨️', 'Print'], ['team', '🗝️', 'Team'], ['activity', '📜', 'Activity'],
+  ['season', '🌱', 'New year', 'owner'], // T1.16: root only; the admin and co-admins never see it
 ];
+let PAGES = ALL_PAGES;
 const day12 = (d) => dayLabel(`${d}T12:00:00-07:00`);
 const t12 = (hhmm) => { const [H, M] = hhmm.split(':').map(Number); return `${H % 12 || 12}${M ? `:${String(M).padStart(2, '0')}` : ''} ${H < 12 ? 'am' : 'pm'}`; };
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -36,6 +39,7 @@ export async function renderAdmin(sub, ctx) {
     $('#app').replaceChildren(h('section', { class: 'panel' }, h('h2', {}, '🧭 Coordinators only'), h('p', {}, 'These pages are for the MAD coordinators. Use “View as” in the demo bar to try them as the Coordinator.')));
     return;
   }
+  PAGES = ALL_PAGES.filter((p) => !p[3] || p[3] === me.role);
   const page = PAGES.find((p) => p[0] === (sub || '')) ? sub || '' : '';
   const nav = h('nav', { class: 'admin-nav', 'aria-label': 'Coordinator pages' }, PAGES.map(([id, icon, label]) =>
     h('a', { href: `#/admin${id ? `/${id}` : ''}`, 'aria-current': id === page ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, icon), label)));
@@ -43,7 +47,7 @@ export async function renderAdmin(sub, ctx) {
   $('#app').replaceChildren(
     h('div', { class: 'page-title' }, h('div', {}, h('p', { class: 'eyebrow' }, `Coordinator · ${me.roleLabel}`), h('h1', {}, (PAGES.find((p) => p[0] === page) || PAGES[0])[2]))),
     nav, body);
-  const render = { '': overview, signins, stations, families, sheet, print: () => printPage({ me, rerender }), team, activity }[page];
+  const render = { '': overview, signins, stations, families, sheet, print: () => printPage({ me, rerender }), team, activity, season: () => seasonPage({ me, rerender }) }[page];
   body.replaceChildren(...[await render()].flat(Infinity).filter((x) => x instanceof Node));
   // On phones the tab row scrolls sideways: keep the open tab in sight.
   const cur = nav.querySelector('[aria-current]');
@@ -503,7 +507,7 @@ export async function downloadWorkbook(refresh = rerender) {
   } catch (error) { toast(error.message, { bad: true }); }
 }
 
-export function buildWorkbook(d, board) {
+export function buildWorkbook(d, board, extraSheets = []) {
   const stamp = `Serial ${d.serial} · exported ${whenLabel(d.at)}${d.by ? ` by ${d.by}` : ''} · keep this row so the site can match the file`;
   const famHead = ['Site ID (don’t change)', 'Family', 'Icon', 'Child', 'Class (AM, PM, AM/PM)', 'Shifts owed', 'Parent 1', 'Parent 1 email', 'Parent 1 phone', 'Parent 2', 'Parent 2 email', 'Parent 2 phone', 'Notes', 'Shifts placed (info only)'];
   const stnHead = ['Site ID (don’t change)', 'Station', 'Icon', 'Location', 'Day (YYYY-MM-DD)', 'Start (24h, like 09:30)', 'End (24h)', 'Kind (setup, event, cleanup, extra)', 'Families needed', 'Coordinator assigns (yes or blank)', 'Notes'];
@@ -531,6 +535,7 @@ export function buildWorkbook(d, board) {
       rows: [[`${stamp} · info only`], ['Family', 'Parent', 'Email', 'Last signed in', 'Checked off their shifts'],
         ...d.signins.map((s) => [s.family, s.parent, s.email, s.lastSignIn ? whenLabel(s.lastSignIn) : 'never', s.ackAt ? whenLabel(s.ackAt) : 'not yet'])] },
     ...committeeSheets(board, d.families, stamp),
+    ...extraSheets,
   ]);
 }
 
@@ -681,8 +686,8 @@ function renderPlan(box, plan, fileName, counts) {
 // ================================================================ team
 // T1.19: Root says why before it changes the team. The answer goes in the Activity log,
 // and every root action is emailed to admin@ and president@ (live only; the demo sends nothing).
-const ROOT_WHY = { label: 'Why are you using Root?', placeholder: 'e.g. The MAD board asked me to add Ben as co-admin', max: 300 };
-const rootNote = () => h('p', { class: 'root-note' }, '📧 This goes in the Activity log and is emailed to admin@ecpckids.com and president@ecpckids.com.', api.demo ? ' (Demo: nothing is sent.)' : '');
+export const ROOT_WHY = { label: 'Why are you using Root?', placeholder: 'e.g. The MAD board asked me to add Ben as co-admin', max: 300 };
+export const rootNote = () => h('p', { class: 'root-note' }, '📧 This goes in the Activity log and is emailed to admin@ecpckids.com and president@ecpckids.com.', api.demo ? ' (Demo: nothing is sent.)' : '');
 
 async function team() {
   const t = await api.admin.team();
@@ -725,7 +730,7 @@ async function team() {
 }
 
 // ================================================================ activity
-const ACT_ICON = { move: '🃏', admin_move: '🧭', lock_override: '🔓', trade_propose: '⇄', trade_accept: '🤝', trade_decline: '✕', trade_cancel: '↩', trade_relocate: '↪', open_trade: '⇄', close_trade: '🔒',
+const ACT_ICON = { archive: '🗄️', season_fresh: '🌱', season_wipe: '🧨', move: '🃏', admin_move: '🧭', lock_override: '🔓', trade_propose: '⇄', trade_accept: '🤝', trade_decline: '✕', trade_cancel: '↩', trade_relocate: '↪', open_trade: '⇄', close_trade: '🔒',
   station_add: '🎪', station_edit: '✏️', station_delete: '🗑️', family_add: '👪', family_edit: '✏️', family_delete: '🗑️', template_save: '💾', template_apply: '✨', template_delete: '🗑️',
   export: '⬇️', import: '⬆️', check_in: '👋', short_report: '📣', no_show: '🚫', short_resolved: '🙌', role_change: '🗝️', ack_shifts: '✅', ack_reset: '🔁', undo: '↩', publish: '📣' };
 // T1.20: filter by person and by kind of change.
@@ -735,7 +740,7 @@ const ACT_KINDS = [
   ['checkoff', '✅ Check-offs', /^ack_/],
   ['setup', '🎪 Stations, families, templates', /^(station_|family_|template_|publish)/],
   ['sheets', '📊 Spreadsheets', /^(export|import)/],
-  ['team', '🗝️ Team roles', /^role_change$/],
+  ['team', '🗝️ Team roles and new year', /^(role_change|archive|season_)/],
   ['committee', '📋 Committee', /^c(job|role|view)_/],
 ];
 const actFilter = { who: '', kind: '' };
@@ -756,6 +761,9 @@ async function activity() {
       case 'export': return `downloaded spreadsheet ${d.serial}`;
       case 'import_restore': return 'undid the upload of ' + d.file;
       case 'import': return `uploaded a spreadsheet: ${d.added} added, ${d.updated} updated, ${d.removed} removed`;
+      case 'archive': return `downloaded the year’s archive (${d.serial})`;
+      case 'season_fresh': return `started fresh for ${d.year}${d.reason ? `. Why: “${d.reason}”` : ''}. Archive ${d.archive}; ${d.families} families and ${d.shiftsFilled} filled shifts last year`;
+      case 'season_wipe': return `erased everything for ${d.year}${d.reason ? `. Why: “${d.reason}”` : ''}. Archive ${d.archive}`;
       case 'role_change': return `made ${d.email} ${{ parent: 'a parent again', coadmin: 'a co-admin', admin: 'the admin' }[d.to] || d.to}${d.reason ? `. Why: “${d.reason}”` : ''}`;
       case 'ack_shifts': return 'checked off their shifts';
       case 'check_in': return `checked in: ${d.what}`;

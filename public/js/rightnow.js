@@ -86,7 +86,7 @@ export async function renderRightNow({ me }) {
       !r.isEventDay
         ? h('section', { class: 'all-clear quiet' }, h('span', { class: 'big-icon', 'aria-hidden': 'true' }, '📅'),
           h('div', {}, h('h2', {}, 'This screen comes alive on event weekend'),
-            h('p', {}, `${dayLabel(r.eventDays[0] + 'T12:00:00-07:00')} to ${dayLabel(r.eventDays[r.eventDays.length - 1] + 'T12:00:00-07:00')}. It will show only the stations that need you.`),
+            h('p', {}, r.eventDays.length ? `${dayLabel(r.eventDays[0] + 'T12:00:00-07:00')} to ${dayLabel(r.eventDays[r.eventDays.length - 1] + 'T12:00:00-07:00')}. It will show only the stations that need you.` : 'There are no shifts yet. Add stations and their times on Admin → Stations.'),
             api.demo ? h('p', {}, 'To try it now, set the demo Clock to “Apr 18, 10:45 am”.') : null))
         : [
           r.onNowCount ? h('p', { class: 'rn-summary' }, `${r.onNowCount} shift${r.onNowCount > 1 ? 's' : ''} on now · ${r.here} of ${r.assigned} people checked in`) : null,

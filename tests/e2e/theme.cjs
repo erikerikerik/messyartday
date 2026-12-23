@@ -137,6 +137,12 @@ async function check(p, name) {
       await check(p, name);
       if (name === 'board') await p.screenshot({ path: path.join(OUT, 'calm-board-1280.png') });
     }
+    // Root's New year page (T1.16), with the danger zone showing.
+    await viewAs(p, /root/);
+    await p.goto(`${BASE}/board/#/admin/season`); await p.waitForTimeout(700);
+    if (!await p.locator('.danger-zone').count()) fail('new year: no danger zone');
+    await check(p, 'new year');
+    await viewAs(p, /Coordinator/);
     // The coordinator's Right now screen on event day (T1.18).
     await p.evaluate(async () => { const { api } = await import('/js/api.mock.js'); api.demo.setClock('2027-04-18T10:45:00-07:00'); });
     await p.goto(`${BASE}/board/#/now`); await p.reload(); await p.waitForTimeout(700);
