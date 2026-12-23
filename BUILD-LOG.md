@@ -105,6 +105,11 @@ Order matters. Each line is one shippable chunk.
   - Phone-first (the coordinator walks the grounds). The iPad runs this too and doubles as check-in for parents without a phone. **Proposed answer to the open question "iPad's exact role on event day"; Erik to confirm.**
   - The screen is only as good as its inputs: without "I'm here" taps it can show the schedule, not who's missing. Say so on the screen when check-ins are low.
 - [ ] T1.19 Root asks "Why are you using Root?" before any Root-only action that unlocks something (team changes, end-of-year reset). The answer goes in the Activity line. From Grok's list, Erik said yes 2026-12-23 12:20 PT.
+  - **Root actions get emailed** (Erik, 2026-12-23 12:21 PT): every Root action sends its Activity line (who, what, when, the "why" answer) to `admin@ecpckids.com` **and** `president@ecpckids.com`.
+    - Live only. **The demo never sends email**: it shows a "Would email admin@ and president@" note in the demo outbox instead, so those inboxes aren't spammed.
+    - President@ is the real check: if someone takes over the Root account, they also control admin@'s inbox and could delete the notice there.
+    - Nobody can turn it off inside the app, not even Root. It goes to the front of the email queue (priority 1, `08`). Root actions are rare, so it won't hit DreamHost's email cap.
+    - Add a row to `08-notifications.md` when Target 2 starts.
 - [ ] T1.20 Activity page: filter by person and by kind of change (it shows the last 80 with no filter today). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 - [x] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
 
