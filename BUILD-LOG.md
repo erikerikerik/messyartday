@@ -75,6 +75,19 @@ Order matters. Each line is one shippable chunk.
 - [ ] T1.14 PIN sign-in screen (mocked in the demo), emailed-PIN wording
 - [ ] T1.15 Printables: per-station and per-shift sign-in sheets with Signature + Time-in columns (`07`)
 - [ ] T1.16 Season tools: archive, wipe, copy layout forward to next year
+  - 2026-12-23 12:07 PT · **Erik's spec (from brainstorming with Grok), build soon.** One "End-of-year housekeeping" panel, **root (`admin@ecpckids.com`) only**; the admin and co-admins don't see it.
+    1. **Download this year's complete archive** (button). Helper: "This saves everything — families, shifts, stations, and notes — so you can look it up later if needed." One .xlsx (our own writer), a sheet per kind of data plus a "Read me" sheet.
+    2. After the download, a checkbox: **"I opened the archive and can read it."** Both reset buttons stay locked until it's ticked.
+    3. **Start fresh for next year** (the normal path). Helper: "This clears all families, shifts, accounts, and committee roles. Station templates stay so you don't have to rebuild them. You will need to import the new family list afterward." Type `START FRESH` to confirm.
+    4. **Danger zone, set apart and heavier: Full Wipe – erase everything.** Helper: "This removes *everything*, including station templates. Only use this if you want a completely blank system. This cannot be undone." Extra line: "Station setups will also be deleted. Next year will start from zero." Same archive gate. Type `ERASE EVERYTHING`.
+  - Claude's build notes (assumptions unless Erik says otherwise):
+    - The gate counts only a download made in the same visit, so last week's archive doesn't unlock it. The checkbox is on trust; the app can't check that the file opens.
+    - The archive has every family's phone and email. Add a line under the button: "Keep this file somewhere private, like ECPC's shared drive." (Matches `13`: downloaded copies need their own handling.)
+    - The root account always survives both resets. Both clear the yearly admin and co-admins, so root assigns next year's admin.
+    - What survives a reset, per `09`: anonymous counts (families, shifts filled, trades), plus one Activity entry such as "Started fresh for 2028, by root, on <date>".
+    - **Question for Erik: committee jobs on "Start fresh."** Option 1 (Claude's pick) keeps the job list and role names as next year's checklist: dates move a year, and people, status, notes and outcomes are cleared. Option 2 clears them, as the Grok text reads. The task list is mostly the same every year.
+    - On the demo, both act on pretend data only. "Reset demo" stays separate.
+    - Test: `tests/e2e/season.cjs`. It checks that root only sees the panel, the gate locks and unlocks, a wrong typed phrase is refused, what each reset keeps, and Calm colors.
 - [x] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
 
 ## Todo: Target 2, the real app (later; see `10` milestones M0–M7)
