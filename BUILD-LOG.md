@@ -125,7 +125,7 @@ Order matters. Each line is one shippable chunk.
   - Not yet covered: the end-of-year reset (T1.16) isn't built; it should use the same reason prompt.
   - **Activity filters.** Two dropdowns: **Who** (everyone in the log) and **What kind** (moves and trades, event day, check-offs, stations/families/templates, spreadsheets, team roles, committee, "🗝️ Anything Root did"). A count line ("12 of 340 changes"), the newest 200 shown, and "Nothing matches" when empty. Filters stay while you move between Admin tabs. It now reads the whole log (up to 1,000) instead of the last 80.
   - Fixed along the way: the header printed the word "null" for Root, which has no family, so no My shifts or bell. Activity now says "a co-admin" / "the admin" instead of "coadmin".
-  - Tests: new `tests/e2e/rootlog.cjs`. `admin.cjs` now gives a reason when root adds a co-admin. `theme.cjs` audits Activity in Calm. All pass except `frontdoor.cjs` (stale, see the T1.17 entry). The coordinator guide doesn't describe the reason prompt or the filters yet.
+  - Tests: new `tests/e2e/rootlog.cjs`. `admin.cjs` now gives a reason when root adds a co-admin. `theme.cjs` audits Activity in Calm. All pass except `frontdoor.cjs` (stale, see the T1.17 entry). The coordinator guide doesn't describe the reason prompt or the filters yet. Deployed; `rootlog` and `admin` pass live.
 - 2026-12-23 12:55 PT · Claude cloud: **T1.15 printable sign-in sheets** (Erik: "Build T1.15 next"). New **🖨️ Print** tab in Admin (`#/admin/print`), for coordinators only.
   - Pick a day (Sunday is picked by default; "Extra days" covers the test day) and a kind:
     - **Station sheets** (`07`): one page per station for that day, rows in time order.
