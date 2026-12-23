@@ -718,7 +718,7 @@ async function team() {
 // ================================================================ activity
 const ACT_ICON = { move: '🃏', admin_move: '🧭', lock_override: '🔓', trade_propose: '⇄', trade_accept: '🤝', trade_decline: '✕', trade_cancel: '↩', trade_relocate: '↪', open_trade: '⇄', close_trade: '🔒',
   station_add: '🎪', station_edit: '✏️', station_delete: '🗑️', family_add: '👪', family_edit: '✏️', family_delete: '🗑️', template_save: '💾', template_apply: '✨', template_delete: '🗑️',
-  export: '⬇️', import: '⬆️', role_change: '🗝️', ack_shifts: '✅', ack_reset: '🔁', undo: '↩', publish: '📣' };
+  export: '⬇️', import: '⬆️', check_in: '👋', short_report: '📣', role_change: '🗝️', ack_shifts: '✅', ack_reset: '🔁', undo: '↩', publish: '📣' };
 async function activity() {
   const list = await api.admin.activity(80);
   const say = (a) => {
@@ -738,6 +738,8 @@ async function activity() {
       case 'import': return `uploaded a spreadsheet: ${d.added} added, ${d.updated} updated, ${d.removed} removed`;
       case 'role_change': return `made ${d.email} ${d.to === 'parent' ? 'a parent again' : d.to}`;
       case 'ack_shifts': return 'checked off their shifts';
+      case 'check_in': return `checked in: ${d.what}`;
+      case 'short_report': return `said they’re short: ${d.what}`;
       case 'ack_reset': return `cleared ${d.name}’s check-off: their family’s shifts changed, so they need to look again`;
       case 'template_save': return `saved the template “${d.name}”`;
       case 'template_apply': return `used the template “${d.name}”`;

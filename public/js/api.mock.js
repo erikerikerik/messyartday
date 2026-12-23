@@ -141,6 +141,19 @@ if (!state.placeSigs) { state.placeSigs = placementSigs(state); commit(false); }
 const committee = makeCommittee({ S: () => state, commit, audit, viewer, nid, now, ApiError, clone });
 if (!state.committee) { committee.ensure(); commit(false); } // older saved demos predate the Committee board
 
+const CHECKIN_OPENS_MIN = 30;
+/** My placed card whose shift is on now (or starts within 30 minutes). */
+function onShiftCard(cardId) {
+  const card = ownCard(cardId);
+  if (card.slotId == null) throw new ApiError('NOT_PLACED', 'This card isn’t on a shift yet.');
+  const sl = state.slots.find((x) => x.id === card.slotId);
+  const sh = state.shifts.find((x) => x.id === sl.shiftId);
+  const t = new Date(now()).getTime();
+  if (sh.flexible || t < new Date(sh.start).getTime() - CHECKIN_OPENS_MIN * 60e3) throw new ApiError('NOT_YET', 'Check-in opens 30 minutes before your shift.');
+  if (t >= new Date(sh.end).getTime()) throw new ApiError('OVER', 'This shift has already ended.');
+  return { card, sl, sh };
+}
+
 /** Did this move go through a lock (72-hour window or a locked shift)? Then the coordinator owes the family a heads-up. */
 function lockedSlot(slotId) {
   if (slotId == null) return false;
@@ -202,10 +215,39 @@ export const api = {
     const ix = indexState(state);
     const cards = state.cards.filter((c) => c.familyId === fam).map((c) => {
       const sl = c.slotId != null ? ix.slot.get(c.slotId) : null;
-      return { ...c, slot: sl, shift: sl ? ix.shift.get(sl.shiftId) : null, station: sl ? ix.station.get(sl.stationId) : null,
-        lockedReason: sl && inLockWindow(ix.shift.get(sl.shiftId), now(), state.settings) ? 'Changes closed' : null };
+      const station = sl ? ix.station.get(sl.stationId) : null;
+      const chk = state.checkins?.[c.id];
+      const short = sl && (state.shortReports || []).find((r) => r.slotShiftId === sl.shiftId && r.stationId === sl.stationId && !r.resolvedAt);
+      return { ...c, slot: sl, shift: sl ? ix.shift.get(sl.shiftId) : null, station, area: station ? state.areas.find((a) => a.id === station.area) || null : null,
+        lockedReason: sl && inLockWindow(ix.shift.get(sl.shiftId), now(), state.settings) ? 'Changes closed' : null,
+        checkedInAt: chk && chk.slotId === c.slotId ? chk.at : null, shortReportedAt: short ? short.at : null };
     }).sort((a, b) => (a.shift ? new Date(a.shift.start) : Infinity) - (b.shift ? new Date(b.shift.start) : Infinity));
     return clone(cards);
+  },
+
+  // --- Event day (T1.17) ---------------------------------------------------------
+  /** "I'm here" for one of my family's cards. Opens 30 minutes before the shift and closes when it ends. */
+  async checkIn(cardId) {
+    const { card, sl, sh } = onShiftCard(cardId);
+    state.checkins ||= {};
+    const prev = state.checkins[cardId];
+    if (prev && prev.slotId === card.slotId) return clone(prev);
+    state.checkins[cardId] = { at: new Date(now()).toISOString(), userId: viewer().id, slotId: card.slotId, shiftId: sh.id, stationId: sl.stationId };
+    audit('check_in', { cardId, familyId: card.familyId, what: describeCard(card) });
+    commit();
+    return clone(state.checkins[cardId]);
+  },
+  /** "We're short here": tells the coordinator a station needs more hands right now. One open report per station and shift. */
+  async reportShort(cardId) {
+    const { card, sl, sh } = onShiftCard(cardId);
+    state.shortReports ||= [];
+    const open = state.shortReports.find((r) => r.slotShiftId === sh.id && r.stationId === sl.stationId && !r.resolvedAt);
+    if (open) return clone(open);
+    const r = { id: nid(), stationId: sl.stationId, slotShiftId: sh.id, at: new Date(now()).toISOString(), userId: viewer().id, familyId: card.familyId, resolvedAt: null };
+    state.shortReports.push(r);
+    audit('short_report', { cardId, familyId: card.familyId, what: describeCard(card) });
+    commit();
+    return clone(r);
   },
 
   // --- Card actions -----------------------------------------------------------

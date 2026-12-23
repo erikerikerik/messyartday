@@ -122,6 +122,15 @@ async function check(p, name) {
     if (!filled) fail('placed shifts need green fills and white checks');
     if (!(await p.locator('.needs').count())) console.log('(no "needs you" items for this viewer)');
     await p.screenshot({ path: path.join(OUT, 'calm-mine-1280.png'), fullPage: true });
+    // The event-day card (T1.17), on shift and with a shift ending.
+    for (const [iso, name] of [['2027-04-18T10:45:00-07:00', 'event-day card'], ['2027-04-18T12:50:00-07:00', 'event-day card, ending']]) {
+      await p.evaluate(async (t) => { const { api } = await import('/js/api.mock.js'); api.demo.setClock(t); }, iso);
+      await p.goto(`${BASE}/board/#/mine`); await p.reload(); await p.waitForTimeout(600);
+      if (!await p.locator('.now-card').count()) fail(`${name}: no NOW card`);
+      await check(p, name);
+    }
+    await p.screenshot({ path: path.join(OUT, 'calm-today-1280.png') });
+    await p.evaluate(async () => { const { api } = await import('/js/api.mock.js'); api.demo.setClock('2027-03-15T10:00:00-07:00'); });
     await viewAs(p, /Coordinator/);
     for (const [route, name] of [['#/board/2027-04-18', 'board'], ['#/admin', 'admin'], ['#/admin/stations', 'stations'], ['#/admin/families', 'families'], ['#/committee', 'committee']]) {
       await p.goto(`${BASE}/board/${route}`); await p.waitForTimeout(700);

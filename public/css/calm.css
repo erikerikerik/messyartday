@@ -133,3 +133,10 @@ html[data-theme="calm"] .hero-note { background: #f4f5f6; margin-inline: 0; }
   .signin-btn > [aria-hidden], .wordmark .mark { display: none; }
 }
 @media print { .look-picker { display: none; } }
+
+/* Event-day card (T1.17): green while you're on, amber when it's ending, blue outline when the next one starts soon. */
+html[data-theme="calm"] .now-card { background: #e6f4ea; border-color: #1e6e31; }
+html[data-theme="calm"] .now-card.ending { background: #fff4d6; border-color: #7a4f00; }
+html[data-theme="calm"] .now-card.ending .time-bar i { background: #7a4f00; }
+html[data-theme="calm"] .next-card.soon { border-color: #1f5fbf; }
+html[data-theme="calm"] .today-tag .soon { background: #fff4d6; border-color: #7a4f00; color: #1a1a1a; }

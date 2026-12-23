@@ -539,3 +539,29 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
 .upload-history li.panel { box-shadow: none; border-radius: 16px; padding: 14px; overflow-wrap: anywhere; }
 .upload-history li p { margin: 6px 0; }
 .upload-history summary { cursor: pointer; font-weight: 800; padding: 8px 0; }
+
+/* ---------- Event day: NOW / NEXT card (T1.17). One big card, readable at a glance. */
+.today { max-width: 560px; margin: 0 auto; display: grid; gap: 16px; }
+.today-clock { text-align: center; font-size: 16px; }
+.now-card, .next-card { border: 3px solid var(--edge); border-radius: 26px; padding: 18px 20px; background: var(--white); box-shadow: 4px 5px 0 var(--ink); display: grid; gap: 8px; }
+.now-card { background: var(--area-green); }
+.now-card.ending { background: var(--area-yellow); }
+.next-card.quiet { box-shadow: none; }
+.today-tag { display: flex; gap: 10px; align-items: center; font-weight: 900; font-size: 15px; letter-spacing: .12em; }
+.today-tag .soon { letter-spacing: 0; font-size: 14px; background: var(--yellow); border: 2px solid var(--edge); border-radius: 999px; padding: 2px 10px; }
+.today-head { display: flex; gap: 14px; align-items: center; }
+.today-head .big-icon { font-size: 44px; width: 72px; height: 72px; flex: none; display: grid; place-items: center; border: 2px solid var(--edge); border-radius: 20px; background: var(--white); }
+.today-head h2 { font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; }
+.today-time { font-size: 20px; font-weight: 750; }
+.today-time b { font-weight: 900; }
+.today-where, .today-note { font-weight: 700; color: var(--muted); }
+.time-bar { height: 16px; border: 2px solid var(--edge); border-radius: 999px; background: var(--white); overflow: hidden; }
+.time-bar i { display: block; height: 100%; background: var(--x-3e6b1d); }
+.now-card.ending .time-bar i { background: var(--orange); }
+.today-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 4px; }
+.big-btn { font-size: 22px; min-height: 60px; padding: 12px 28px; flex: 1 1 220px; justify-content: center; }
+.checked-in, .short-told { font-weight: 900; font-size: 18px; }
+.checked-in { flex: 1 1 220px; }
+.all-shifts { justify-self: center; }
+.back-today { display: inline-block; margin-bottom: 12px; font-weight: 800; }
+@media (max-width: 640px) { .today-head h2 { font-size: 26px; } .now-card, .next-card { padding: 16px; } }

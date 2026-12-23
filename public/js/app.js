@@ -7,7 +7,7 @@
 //   Tap a spot to drop it. Or long-press the card and drag it there.
 
 import { api } from './api.js';
-import { h, dayKey, dayLabel, shiftWhen, timeRange, whenLabel } from './util.js';
+import { h, dayKey, dayLabel, shiftWhen, timeRange, whenLabel, clock, parts } from './util.js';
 import { modal, toast, splat } from './ui.js';
 import { snakeBoard } from './snake.js';
 import { renderAdmin, tellFamilies } from './admin.js';
@@ -30,7 +30,8 @@ const CLOCK_PRESETS = [
   { iso: '2026-12-19T10:00:00-08:00', label: 'Dec 19 · committee planning' },
   { iso: '2027-03-15T10:00:00-07:00', label: 'Mar 15 · board open' },
   { iso: '2027-04-15T21:00:00-07:00', label: 'Apr 15, 9 pm · weekend locked' },
-  { iso: '2027-04-18T11:15:00-07:00', label: 'Apr 18, 11:15 am · event day' },
+  { iso: '2027-04-18T10:45:00-07:00', label: 'Apr 18, 10:45 am · on shift' },
+  { iso: '2027-04-18T15:20:00-07:00', label: 'Apr 18, 3:20 pm · next soon' },
 ];
 const isAdmin = () => !!me?.canAdmin;
 const dayOfShift = (sh) => (sh.type === 'extra' ? 'extras' : dayKey(sh.start));
@@ -490,8 +491,11 @@ document.addEventListener('touchmove', (e) => { if (drag.active) e.preventDefaul
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ui.placing && !document.querySelector('dialog[open]')) { stopPlacing(); toast('Nothing moved.'); } });
 
 // ================================================================ my shifts
-async function renderMine() {
+async function renderMine(view) {
   if (!me.family) { location.hash = me.canAdmin ? '#/admin' : '#/board/2027-04-18'; return; }
+  const eventDays = (await api.days()).filter((d) => d !== 'extras');
+  const isEventDay = eventDays.includes(dayKey(me.now));
+  if (isEventDay && view !== 'all') { await renderToday(); return; }
   const [cards, incoming, outgoing, jobsPanel] = await Promise.all([api.myCards(), api.trades('in'), api.trades('out'), myJobsSection(refresh)]);
   const placed = cards.filter((c) => c.slotId != null).length;
   const myAck = me.acks.find((a) => a.isMe);
@@ -565,6 +569,7 @@ async function renderMine() {
         h('small', {}, myAck?.resetAt ? 'Your shifts changed since you last checked them. Please look them over and check off again.' : others.length ? `Each parent checks off with their own email, so the coordinator knows you’ve ${others.length === 1 ? 'both' : 'all'} seen them.` : 'Tap to let the coordinator know you’ve seen them.')),
         h('button', { class: 'btn green', type: 'button', onclick: async (e) => { await api.acknowledge(); splat(e.currentTarget, 'var(--green)'); toast('Checked off. Thank you!'); refresh(); } }, '✓ I’ve seen our shifts')]);
   app.replaceChildren(
+    isEventDay && h('a', { class: 'back-today', href: '#/mine' }, '⏱ Back to today’s card'),
     h('div', { class: 'page-title' }, h('div', {},
       h('p', { class: 'eyebrow' }, 'Messy Art Day 2027 · Sun 4/18'),
       h('h1', { class: 'big-hello' }, 'Hi, ', h('span', { class: 'messy' }, me.family.displayName.replace(' family', '')), ' family!'))),
@@ -585,6 +590,81 @@ async function renderMine() {
   );
   calmOnTouch(app);
   if (ui.celebrate) { ui.celebrate = false; splat(app.querySelector('.my-card'), 'var(--green)'); }
+}
+
+// ================================================================ event day (T1.17)
+// On event days My shifts is one big card: where to be now, for how long, and what's next.
+// Everything else is one tap away ("See all my shifts").
+const CHECKIN_OPENS_MIN = 30;
+const ENDING_SOON_MIN = 15;
+const minsBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 60e3);
+function duration(min) {
+  const hr = Math.floor(min / 60), m = min % 60;
+  return hr ? `${hr} hr${m ? ` ${m} min` : ''}` : `${Math.max(m, 1)} min`;
+}
+const clockAt = (iso) => `${clock(iso)} ${parts(iso).dayPeriod.toLowerCase()}`;
+
+async function renderToday() {
+  const cards = await api.myCards();
+  const nowIso = me.now, today = dayKey(nowIso);
+  const t = new Date(nowIso);
+  const timed = cards.filter((c) => c.shift && !c.shift.flexible);
+  const onNow = timed.filter((c) => new Date(c.shift.start) <= t && t < new Date(c.shift.end));
+  const upcoming = timed.filter((c) => new Date(c.shift.start) > t);
+  const next = upcoming[0] || null;
+  const where = (c) => h('p', { class: 'today-where' }, h('span', { 'aria-hidden': 'true' }, '📍 '),
+    c.area ? c.area.name : '', c.shift.label && !(c.area && c.shift.label.startsWith(c.area.name)) ? ` · ${c.shift.label}` : '');
+
+  const checkInBtn = (c) => (c.checkedInAt
+    ? h('p', { class: 'checked-in' }, `✓ Checked in at ${clockAt(c.checkedInAt)}`)
+    : h('button', { class: 'btn green big-btn', type: 'button', onclick: (e) => act(async () => { await api.checkIn(c.id); splat(e.currentTarget, 'var(--green)'); }, 'Checked in. Thank you!') }, '👋 I’m here'));
+  const shortBtn = (c) => (c.shortReportedAt
+    ? h('p', { class: 'short-told' }, `📣 Coordinator told at ${clockAt(c.shortReportedAt)}`)
+    : h('button', { class: 'btn light small', type: 'button', onclick: async () => {
+      const ok = await modal({ icon: '📣', title: `Tell the coordinator ${c.station.name} is short?`, body: [h('p', {}, 'They’ll see it on their phone and send help when they can.')],
+        actions: [{ label: '📣 Yes, we’re short', value: true }, { label: 'Cancel', value: false }] });
+      if (ok) act(() => api.reportShort(c.id), 'The coordinator has been told.');
+    } }, '📣 We’re short here'));
+
+  const nowCard = (c) => {
+    const total = minsBetween(c.shift.start, c.shift.end), left = minsBetween(nowIso, c.shift.end);
+    const pct = Math.min(100, Math.max(0, Math.round(((total - left) / total) * 100)));
+    const ending = left <= ENDING_SOON_MIN;
+    return h('article', { class: `now-card${ending ? ' ending' : ''}`, 'aria-label': `Now: ${c.station.name}, until ${clockAt(c.shift.end)}, ${duration(left)} left` },
+      h('p', { class: 'today-tag' }, 'NOW', ending ? h('span', { class: 'soon' }, 'Ending soon') : null),
+      h('div', { class: 'today-head' }, h('span', { class: 'big-icon', 'aria-hidden': 'true' }, c.station.icon), h('h2', {}, c.station.name)),
+      h('p', { class: 'today-time' }, `until ${clockAt(c.shift.end)} · `, h('b', {}, `${duration(left)} left`)),
+      h('div', { class: 'time-bar', role: 'progressbar', 'aria-label': 'Shift time used', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
+        h('i', { style: `width:${pct}%` })),
+      where(c),
+      c.station.description ? h('p', { class: 'today-note' }, c.station.description) : null,
+      h('div', { class: 'today-actions' }, checkInBtn(c), shortBtn(c)));
+  };
+
+  const nextCard = (c) => {
+    const inMin = minsBetween(nowIso, c.shift.start);
+    const sameDay = dayKey(c.shift.start) === today;
+    const soon = inMin <= CHECKIN_OPENS_MIN;
+    return h('article', { class: `next-card${soon ? ' soon' : ''}`, 'aria-label': `Next: ${c.station.name}` },
+      h('p', { class: 'today-tag' }, 'NEXT', soon ? h('span', { class: 'soon' }, 'Starting soon') : null),
+      h('div', { class: 'today-head' }, h('span', { class: 'big-icon', 'aria-hidden': 'true' }, c.station.icon), h('h2', {}, c.station.name)),
+      h('p', { class: 'today-time' }, sameDay ? `${timeRange(c.shift.start, c.shift.end)} · ` : `${dayLabel(c.shift.start)}, ${timeRange(c.shift.start, c.shift.end)} · `,
+        h('b', {}, sameDay ? `in ${duration(inMin)}` : dayKey(new Date(t.getTime() + 864e5).toISOString()) === dayKey(c.shift.start) ? 'tomorrow' : `in ${Math.round(inMin / 1440)} days`)),
+      where(c),
+      soon ? h('div', { class: 'today-actions' }, checkInBtn(c)) : null);
+  };
+
+  const empty = (icon, title, text) => h('article', { class: 'next-card quiet' },
+    h('div', { class: 'today-head' }, h('span', { class: 'big-icon', 'aria-hidden': 'true' }, icon), h('h2', {}, title)), text && h('p', { class: 'today-time' }, text));
+
+  const app = $('#app');
+  app.replaceChildren(h('div', { class: 'today' },
+    h('p', { class: 'eyebrow today-clock' }, `${dayLabel(nowIso)} · ${clockAt(nowIso)}`),
+    onNow.map(nowCard),
+    !onNow.length && !next && empty('🎉', timed.length ? 'All done. Thank you!' : 'No shifts on your card', timed.length ? 'Your family’s shifts are finished.' : 'Open My shifts to see your family’s cards.'),
+    !onNow.length && next && dayKey(next.shift.start) !== today && empty('☀️', 'No shift right now', 'Nothing for you today.'),
+    next && nextCard(next),
+    h('a', { class: 'btn light all-shifts', href: '#/mine/all' }, '🃏 See all my shifts')));
 }
 
 /** Boxes that need attention wiggle; pointing at, tapping or tabbing into one stops it for this visit. */
@@ -617,7 +697,12 @@ async function refresh() {
   if (route.name === 'board') await renderBoard(route.day);
   else if (route.name === 'admin') await renderAdmin(route.day, { me, refresh });
   else if (route.name === 'committee') await renderCommittee({ me, refresh });
-  else await renderMine();
+  else await renderMine(route.day);
+  clearInterval(ui.tick);
+  // The event-day card counts down, so redraw it every minute (skipped while a dialog or drag is open).
+  if (route.name === 'mine' && document.querySelector('.today')) ui.tick = setInterval(() => {
+    if (!document.querySelector('dialog[open]') && !drag.active && document.querySelector('.today')) api.me().then((m) => { me = m; return renderToday(); });
+  }, 60e3);
 }
 // The board lives behind the public page's sign-in. No session: back to the front door,
 // remembering where you were headed.
