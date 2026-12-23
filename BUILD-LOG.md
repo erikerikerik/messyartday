@@ -86,6 +86,8 @@ Order matters. Each line is one shippable chunk.
     - The root account always survives both resets. Both clear the yearly admin and co-admins, so root assigns next year's admin.
     - What survives a reset, per `09`: anonymous counts (families, shifts filled, trades), plus one Activity entry such as "Started fresh for 2028, by root, on <date>".
     - ~~Question: committee jobs on "Start fresh"~~ **Erik decided 2026-12-23 12:11 PT: clear them too.** "Start fresh" removes committee jobs, to-dos and roles along with families, shifts and accounts. Only station templates (and root) carry over.
+      - Why (Erik, 2026-12-23 12:11 PT): the ECPC board changes, adds or removes jobs between years, so last year's list can't be assumed.
+      - Gap: the committee board has no job import, so after "Start fresh" next year's jobs (114 this year) have to be added one at a time with the + boxes. Possible fix, which Erik hasn't decided on: "Import jobs from a spreadsheet." It would read the same columns the committee export writes, so last year's jobs sheet from the archive can be edited in Excel and loaded back.
     - On the demo, both act on pretend data only. "Reset demo" stays separate.
     - Test: `tests/e2e/season.cjs`. It checks that root only sees the panel, the gate locks and unlocks, a wrong typed phrase is refused, what each reset keeps, and Calm colors.
 - [x] T1.12 Deploy: new Worker `mad-demo` with static assets, custom domain mad.silicalayer.ai. **Don't touch `silicalayer-site`.**
