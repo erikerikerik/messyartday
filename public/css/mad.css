@@ -601,3 +601,33 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
 .gaps h2 { font-size: 18px; }
 .gaps p { font-weight: 700; line-height: 1.6; }
 .gap { white-space: nowrap; }
+
+/* ---------- Printable sign-in sheets (T1.15). On screen: paper-like previews. On paper: one sheet per page. */
+.print-controls { display: grid; gap: 10px; margin-bottom: 18px; }
+.print-pick { display: flex; gap: 8px; flex-wrap: wrap; }
+.sheets { display: grid; gap: 22px; }
+.sheet { background: var(--x-ffffff); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 28px 30px; max-width: 900px; }
+.sheet-head { display: flex; gap: 14px; align-items: center; border-bottom: 3px solid var(--ink); padding-bottom: 10px; margin-bottom: 10px; }
+.sheet-icon { font-size: 40px; }
+.sheet-head h2 { font-size: 30px; line-height: 1.05; }
+.sheet-head p { font-weight: 700; }
+.sheet-note { font-weight: 700; margin-bottom: 8px; }
+.sign-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.sign-table th { text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; border-bottom: 2px solid var(--ink); padding: 6px; }
+.sign-table td { border-bottom: 1px solid var(--ink); padding: 8px 6px; height: 48px; vertical-align: top; }
+.sign-table .time, .sign-table .stn { width: 17%; font-weight: 800; }
+.sign-table .ph { white-space: nowrap; }
+.sign-table .kid small { color: var(--muted); font-weight: 800; }
+.sign-table .sig { width: 24%; border-left: 1px solid var(--ink); }
+.sign-table .tin { width: 10%; border-left: 1px solid var(--ink); }
+.sign-table tr.open .open-label { color: var(--muted); font-style: italic; }
+.sheet-foot { margin-top: 12px; font-size: 12px; color: var(--muted); }
+@media print {
+  @page { margin: 12mm; }
+  .print-controls, .admin-nav, .page-title, .demo-bar, .header, #toasts, .toasts { display: none !important; }
+  .sheets { display: block; }
+  .sheet { border: 0; border-radius: 0; padding: 0; max-width: none; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+  .sign-table tr { break-inside: avoid; }
+  .sheet-icon { font-size: 30px; }
+}

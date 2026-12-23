@@ -8,6 +8,7 @@ import { modal, toast, splat } from './ui.js';
 import { committeeSay, COMMITTEE_ICON } from './committee.js';
 import { writeXlsx, readSpreadsheet, downloadBlob, excelDay, excelTime } from './xlsx.js';
 import { FAMILY_FIELDS } from './mock-admin.js';
+import { printPage } from './printables.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STATION_ICONS = ['🎨', '🖌️', '🫧', '🧽', '🧰', '🎈', '☕', '🦕', '🎉', '🌀', '🎠', '🛝', '🌋', '🚧', '🧴', '🍳', '☄️', '🥁', '🚗', 'ℹ️', '👕', '🗺️', '🧦', '🌈', '🪣', '🧪', '📋', '🚪', '🤝', '🎪', '🎵', '📸', '🧃', '🪁'];
@@ -16,7 +17,7 @@ const KIND_LABEL = { setup: '🧰 Setup', event: '🎨 MAD day', cleanup: '🧽 
 const AREA_COLORS = ['yellow', 'green', 'blue', 'purple', 'pink'];
 const PAGES = [
   ['', '🏠', 'Overview'], ['signins', '👀', 'Sign-ins'], ['stations', '🎪', 'Stations'], ['families', '👪', 'Families'],
-  ['sheet', '📊', 'Spreadsheet'], ['team', '🗝️', 'Team'], ['activity', '📜', 'Activity'],
+  ['sheet', '📊', 'Spreadsheet'], ['print', '🖨️', 'Print'], ['team', '🗝️', 'Team'], ['activity', '📜', 'Activity'],
 ];
 const day12 = (d) => dayLabel(`${d}T12:00:00-07:00`);
 const t12 = (hhmm) => { const [H, M] = hhmm.split(':').map(Number); return `${H % 12 || 12}${M ? `:${String(M).padStart(2, '0')}` : ''} ${H < 12 ? 'am' : 'pm'}`; };
@@ -42,7 +43,7 @@ export async function renderAdmin(sub, ctx) {
   $('#app').replaceChildren(
     h('div', { class: 'page-title' }, h('div', {}, h('p', { class: 'eyebrow' }, `Coordinator · ${me.roleLabel}`), h('h1', {}, (PAGES.find((p) => p[0] === page) || PAGES[0])[2]))),
     nav, body);
-  const render = { '': overview, signins, stations, families, sheet, team, activity }[page];
+  const render = { '': overview, signins, stations, families, sheet, print: () => printPage({ me, rerender }), team, activity }[page];
   body.replaceChildren(...[await render()].flat(Infinity).filter((x) => x instanceof Node));
   // On phones the tab row scrolls sideways: keep the open tab in sight.
   const cur = nav.querySelector('[aria-current]');

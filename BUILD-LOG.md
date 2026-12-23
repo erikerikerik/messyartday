@@ -55,9 +55,8 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
    - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
 0c. FYI: the silicalayer.ai zone injects Cloudflare's bot-challenge script and the Web Analytics beacon into HTML. Our CSP blocks both (two console errors), and the app is unaffected. These are zone-wide settings, so we leave them alone (scope rule).
 1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
-2. T1.17 and T1.18 done (2026-12-23 12:41 PT). Next pick: T1.15 printables, or T1.19/T1.20 (Root "why?", Activity filter). iPad's role decided 2026-12-23 12:49 PT: it runs Right now.
+2. T1.15, T1.17 and T1.18 done (T1.15 2026-12-23 12:55 PT). Next pick: T1.19/T1.20 (Root "why?", Activity filter), T1.16 season tools, or T1.9 timeline.
 2b. T1.9 timeline scrubber (`06` §6) moves after them. It's for planning; on the day, T1.18 does the job.
-3. **T1.15 printables** with Signature + Time-in columns (Erik's hand-sign requirement).
 4. Flag for Aiya (unchanged): 31 cleanup slots vs. 36 families owing 2+ in the demo.
 5. Add `GET /api/cards/{id}/targets?day=&trade=` to `05-api.md` (the mock's `dropTargets`), and `adminWarning` → part of `check-drop` for the admin.
 
@@ -76,7 +75,7 @@ Order matters. Each line is one shippable chunk.
 - [ ] T1.11 Mobile/iPad pass: 360 px, 44 px targets, no drag-on-scroll (`06` mobile)
 - [x] T1.13 Owner role: `admin@ecpckids.com` above admin; assigns/revokes the MAD admin; recovery path (demo simulates it in "View as")
 - [ ] T1.14 PIN sign-in screen (mocked in the demo), emailed-PIN wording
-- [ ] T1.15 Printables: per-station and per-shift sign-in sheets with Signature + Time-in columns (`07`)
+- [x] T1.15 Printables: per-station and per-shift sign-in sheets with Signature + Time-in columns (`07`)
 - [ ] T1.16 Season tools: archive, wipe, copy layout forward to next year
   - 2026-12-23 12:07 PT · **Erik's spec (from brainstorming with Grok), build soon.** One "End-of-year housekeeping" panel, **root (`admin@ecpckids.com`) only**; the admin and co-admins don't see it.
     1. **Download this year's complete archive** (button). Helper: "This saves everything — families, shifts, stations, and notes — so you can look it up later if needed." One .xlsx (our own writer), a sheet per kind of data plus a "Read me" sheet.
@@ -120,6 +119,15 @@ Order matters. Each line is one shippable chunk.
 - [ ] Export one family's data, and remove one family completely (privacy requests and handovers). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 
 ## Done
+- 2026-12-23 12:55 PT · Claude cloud: **T1.15 printable sign-in sheets** (Erik: "Build T1.15 next"). New **🖨️ Print** tab in Admin (`#/admin/print`), for coordinators only.
+  - Pick a day (Sunday is picked by default; "Extra days" covers the test day) and a kind:
+    - **Station sheets** (`07`): one page per station for that day, rows in time order.
+    - **Shift roster**: one page per shift, every station sorted by area, with "14 of 19 spots filled" at the top. It replaces 2026's "Sign In to Print" tab.
+  - Every row: time or station, family and parents' first names, phone(s), child and AM/PM, then wide **Signature** and **Time in** columns. Names and phones on paper are OK (Erik, 2026-12-23).
+  - Open spots print as "Open spot · write your name and phone", so walk-ups can sign. "Any time that week" shifts (mud at home) are left out.
+  - Each sheet ends with "Printed <time> … Changes after this aren't on paper: check the board or Right now." On paper, only the sheets print, one per page, and column headings repeat if a roster runs past a page. On screen, the sheets show as a paper preview, and the button says "🖨️ Print 28 sheets".
+  - Code: `public/js/printables.js`, plus print styles at the end of `mad.css`. Test: `tests/e2e/printables.cjs` checks sheet and row counts against the board, the columns, what shows on paper, page breaks, real PDFs, extra days, and that a move shows on the next print. `theme.cjs` audits the tab in Calm.
+  - Not done: a roster's second page doesn't repeat the shift name (only the column headings), and there's no "print just this station" button on the board.
 - 2026-12-23 12:41 PT · Claude cloud: **T1.18 coordinator "Right now" screen** (Erik: "Build it"). It's at `#/now`, with a "⏱ Right now" link in the header for root, admin and co-admins only; parents are sent back to My shifts.
   - **Full cards, worst first.** Each is a surprise: someone who hasn't checked in 10 minutes after their shift started ("Info Table · 0 of 1 here · started 45 min ago"), a "We're short" report, or a spot opened by a no-show ("Was: the Llama family").
   - Each missing person gets 📞 Call (one per parent), **✓ They're here** (the coordinator or the iPad checks them in) and **🚫 No-show**. No-show asks first, sends the card back to the family's tray, opens the spot, keeps the record, and tells the family; their phone card says so. Every station card has **🙋 Who's free**: families with no shift right now, people already on site first, with Call links. A report also gets **✓ Help sent**.
