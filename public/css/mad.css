@@ -657,3 +657,19 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
 .danger-zone .danger-line { font-weight: 800; color: var(--x-8f2416); }
 .season-next ol { margin: 0; padding-left: 22px; display: grid; gap: 8px; font-weight: 700; }
 .season-next a { font-weight: 900; }
+
+/* ---------- Draft re-run (T1.10). */
+.draft-live { font-weight: 800; }
+.draft-warn { display: flex; gap: 12px; align-items: flex-start; border: 2px solid var(--edge); border-radius: 18px; padding: 12px 16px; background: var(--area-yellow); font-weight: 700; margin: 14px 0; }
+.draft-warn.locked { background: var(--area-pink); }
+.draft-warn > b { font-size: 24px; line-height: 1; }
+.draft-buttons { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.draft-or { font-weight: 800; color: var(--muted); }
+.draft-seed { display: flex; gap: 8px; flex-wrap: wrap; }
+.draft-seed input { min-height: 44px; width: 11em; border: 2px solid var(--edge); border-radius: 12px; padding: 6px 10px; font: inherit; font-weight: 700; background: var(--white); }
+.draft-fill { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.draft-fill li { display: grid; grid-template-columns: minmax(0, 15em) 1fr auto; gap: 12px; align-items: center; }
+.df-label { display: grid; } .df-label small { color: var(--muted); font-weight: 700; font-size: 12px; }
+.df-num { font-weight: 800; font-variant-numeric: tabular-nums; }
+.draft-note { font-weight: 700; }
+@media (max-width: 560px) { .draft-fill li { grid-template-columns: 1fr auto; } .draft-fill .meter-bar { grid-column: 1 / -1; grid-row: 2; } }

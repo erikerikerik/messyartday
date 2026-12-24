@@ -12,6 +12,7 @@
 import { indexState, inLockWindow } from './rules.js';
 import { dayKey, parts, shiftWhen } from './util.js';
 import { OWNER_EMAIL, ROOT_WATCHERS } from './seed-demo.js';
+import { runDraft } from './draft.js';
 
 export const ROLE_LABEL = { owner: 'Root (ECPC)', admin: 'Admin', coadmin: 'Co-admin', parent: 'Parent' };
 const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
@@ -320,6 +321,46 @@ export function makeAdmin(ctx) {
     return { ...base, name: flat.name, icon: flat.icon, location: flat.location, adminOnly: flat.adminOnly === 'yes', notes: flat.notes, times };
   }
   const famFlat = (rec) => Object.fromEntries(FAMILY_FIELDS.map(([k]) => [k, k.endsWith('email') ? norm(rec[k]).toLowerCase() : norm(rec[k])]));
+  /** One family's placed shifts as a sortable signature ("shiftId,shiftId"). */
+  function placedShifts(st, famId) {
+    const slot = new Map(st.slots.map((x) => [x.id, x]));
+    return st.cards.filter((c) => c.familyId === famId && c.slotId != null && slot.get(c.slotId)).map((c) => slot.get(c.slotId).shiftId).sort((x, y) => x - y).join(',');
+  }
+  /** Run the draft on today's data. Same state + same seed = same board, so publish re-runs it instead of trusting a stored preview. */
+  function draftRun(seed) {
+    const st = S();
+    const n = Number(seed);
+    const useSeed = Number.isInteger(n) && n > 0 && n < 1e9 ? n : 1 + Math.floor(Math.random() * 99999);
+    const stationById = new Map(st.stations.map((x) => [x.id, x]));
+    const slot = new Map(st.slots.map((x) => [x.id, x]));
+    // Cards on coordinator-only stations (like Tie-Dye) were placed by hand: the draft keeps them.
+    const pre = st.cards.filter((c) => c.slotId != null && slot.get(c.slotId) && stationById.get(slot.get(c.slotId).stationId)?.adminOnly);
+    const result = runDraft({ families: st.families, shifts: st.shifts, stations: st.stations, slots: st.slots, preferences: st.preferences, settings: st.settings,
+      prePlaced: pre.map((c) => ({ familyId: c.familyId, slotId: c.slotId })) }, useSeed);
+    result.prePlacedCardIds = pre.map((c) => c.id);
+    // What it would do to each family.
+    const shiftOf = (slotId) => slot.get(slotId)?.shiftId;
+    const fam = new Map(st.families.map((f) => [f.id, f]));
+    let same = 0, changed = 0;
+    for (const f of st.families) {
+      const next = result.assignments.filter((a) => a.familyId === f.id).map((a) => shiftOf(a.slotId)).sort((x, y) => x - y).join(',');
+      if (next === placedShifts(st, f.id)) same++; else changed++;
+    }
+    const fill = st.shifts.filter((sh) => sh.type !== 'extra').sort((a, b) => a.start.localeCompare(b.start)).map((sh) => {
+      const total = st.slots.filter((x) => x.shiftId === sh.id).length;
+      const filled = result.assignments.filter((a) => shiftOf(a.slotId) === sh.id).length;
+      return { label: sh.label || shiftWhen(sh), when: shiftWhen(sh), filled, total };
+    }).filter((x) => x.total);
+    const lockedNow = st.shifts.filter((sh) => sh.type !== 'extra' && inLockWindow(sh, now(), st.settings)).sort((a, b) => a.start.localeCompare(b.start));
+    const name = (id) => fam.get(id)?.displayName || 'A family';
+    return { result, view: {
+      seed: useSeed, same, changed, fill, locked: lockedNow.length ? shiftWhen(lockedNow[0]) : null,
+      summary: { ...result.summary,
+        short: result.summary.short.map((x) => ({ name: name(x.familyId), missing: x.missing })),
+        noCleanup: result.summary.noCleanup.map(name) },
+      kept: pre.length,
+    } };
+  }
   function snapshotNow() {
     const st = S();
     return {
@@ -678,6 +719,59 @@ export function makeAdmin(ctx) {
       commit();
       const mail = ` Logged with your reason. On the live site this is emailed to ${ROOT_WATCHERS.join(' and ')}; the demo sends nothing.`;
       return { message: (newRole === 'parent' ? `${e} is no longer ${ROLE_LABEL[before].toLowerCase()}.` : `${e} is now ${ROLE_LABEL[newRole].toLowerCase()}. ${notes.join(' ')}`.trim()) + mail };
+    },
+
+    // ---------------------------------------------------------------- draft re-run (T1.10)
+    /** The last published draft, and what a re-run would throw away. */
+    async draftInfo() {
+      need(...FULL);
+      const st = S();
+      const since = st.draft?.publishedAt || '';
+      const famMoves = st.audit.filter((a) => ['move', 'trade_accept'].includes(a.action) && a.at > since).length;
+      const lockedNow = st.shifts.filter((sh) => sh.type !== 'extra' && inLockWindow(sh, now(), st.settings));
+      return clone({
+        draft: st.draft ? { seed: st.draft.seed, publishedAt: st.draft.publishedAt, summary: st.draft.summary } : null,
+        families: st.families.filter((f) => f.shiftsOwed > 0 && f.active !== false).length,
+        forms: st.families.filter((f) => Object.keys(st.preferences[f.id] || {}).length).length,
+        famMoves, pendingTrades: st.trades.filter((t) => t.status === 'pending').length,
+        locked: lockedNow.length ? shiftWhen(lockedNow.sort((a, b) => a.start.localeCompare(b.start))[0]) : null,
+      });
+    },
+    /** Run the draft on the current families, preferences and stations without changing anything. */
+    async draftPreview(seed) {
+      need(...FULL);
+      return clone(draftRun(seed).view);
+    },
+    /** Replace the board with the draft for this seed. Cards on coordinator-only stations stay put. */
+    async draftPublish(seed) {
+      need(...FULL);
+      const st = S();
+      const { result, view } = draftRun(seed);
+      if (view.locked) throw new ApiError('LOCKED', `Shifts are already locking (${view.locked}). Re-running now would move locked cards; move them by hand on the board instead.`, 409);
+      if (!result.assignments.length) throw new ApiError('EMPTY', 'There’s nothing to place: add families and stations first.', 409);
+      const undo = undoable(`draft seed ${result.seed}`);
+      const keep = new Set(result.prePlacedCardIds);
+      const moving = st.cards.filter((c) => !keep.has(c.id));
+      closeTrades(moving.map((c) => c.id), 'the coordinator re-ran the draft.');
+      const before = new Map(st.families.map((f) => [f.id, placedShifts(st, f.id)]));
+      const byFam = new Map();
+      for (const a of result.assignments) if (a.source !== 'admin') (byFam.get(a.familyId) || byFam.set(a.familyId, []).get(a.familyId)).push(a.slotId);
+      for (const f of st.families) {
+        const mine = moving.filter((c) => c.familyId === f.id);
+        const slots = byFam.get(f.id) || [];
+        while (mine.length < slots.length) { const c = { id: nid(), familyId: f.id, slotId: null, openToTrade: false, tradeNote: '', source: 'draft', version: 0 }; st.cards.push(c); mine.push(c); }
+        mine.forEach((c, i) => { c.slotId = slots[i] ?? null; c.openToTrade = false; c.tradeNote = ''; c.source = slots[i] ? 'draft' : 'admin'; c.version++; });
+      }
+      let changed = 0;
+      for (const f of st.families) {
+        if (before.get(f.id) === placedShifts(st, f.id)) continue;
+        changed++;
+        notify(f.id, 'admin_moved', 'The coordinator re-ran the automatic placement. Your shifts changed: check them and tick “I’ve seen our shifts” again.');
+      }
+      st.draft = { seed: result.seed, summary: result.summary, publishedAt: new Date(now()).toISOString() };
+      audit('publish', { details: { seed: result.seed, rerun: true, changed, ...result.summary } });
+      commit();
+      return { undo, message: `Published the draft with seed ${result.seed}. ${changed} ${changed === 1 ? 'family’s' : 'families’'} shifts changed; they’ll need to check them off again.` };
     },
 
     // ---------------------------------------------------------------- end-of-year housekeeping (T1.16, root only)

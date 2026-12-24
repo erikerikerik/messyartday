@@ -10,6 +10,7 @@ import { writeXlsx, readSpreadsheet, downloadBlob, excelDay, excelTime } from '.
 import { FAMILY_FIELDS } from './mock-admin.js';
 import { printPage } from './printables.js';
 import { seasonPage } from './season.js';
+import { draftPage } from './draftpage.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STATION_ICONS = ['🎨', '🖌️', '🫧', '🧽', '🧰', '🎈', '☕', '🦕', '🎉', '🌀', '🎠', '🛝', '🌋', '🚧', '🧴', '🍳', '☄️', '🥁', '🚗', 'ℹ️', '👕', '🗺️', '🧦', '🌈', '🪣', '🧪', '📋', '🚪', '🤝', '🎪', '🎵', '📸', '🧃', '🪁'];
@@ -19,7 +20,8 @@ const AREA_COLORS = ['yellow', 'green', 'blue', 'purple', 'pink'];
 const ALL_PAGES = [
   ['', '🏠', 'Overview'], ['signins', '👀', 'Sign-ins'], ['stations', '🎪', 'Stations'], ['families', '👪', 'Families'],
   ['sheet', '📊', 'Spreadsheet'], ['print', '🖨️', 'Print'], ['team', '🗝️', 'Team'], ['activity', '📜', 'Activity'],
-  ['season', '🌱', 'New year', 'owner'], // T1.16: root only; the admin and co-admins never see it
+  ['draft', '🎲', 'Draft', ['owner', 'admin']], // T1.10: re-run the automatic placement
+  ['season', '🌱', 'New year', ['owner']], // T1.16: root only; the admin and co-admins never see it
 ];
 let PAGES = ALL_PAGES;
 const day12 = (d) => dayLabel(`${d}T12:00:00-07:00`);
@@ -39,7 +41,7 @@ export async function renderAdmin(sub, ctx) {
     $('#app').replaceChildren(h('section', { class: 'panel' }, h('h2', {}, '🧭 Coordinators only'), h('p', {}, 'These pages are for the MAD coordinators. Use “View as” in the demo bar to try them as the Coordinator.')));
     return;
   }
-  PAGES = ALL_PAGES.filter((p) => !p[3] || p[3] === me.role);
+  PAGES = ALL_PAGES.filter((p) => !p[3] || p[3].includes(me.role));
   const page = PAGES.find((p) => p[0] === (sub || '')) ? sub || '' : '';
   const nav = h('nav', { class: 'admin-nav', 'aria-label': 'Coordinator pages' }, PAGES.map(([id, icon, label]) =>
     h('a', { href: `#/admin${id ? `/${id}` : ''}`, 'aria-current': id === page ? 'page' : null }, h('span', { 'aria-hidden': 'true' }, icon), label)));
@@ -47,7 +49,7 @@ export async function renderAdmin(sub, ctx) {
   $('#app').replaceChildren(
     h('div', { class: 'page-title' }, h('div', {}, h('p', { class: 'eyebrow' }, `Coordinator · ${me.roleLabel}`), h('h1', {}, (PAGES.find((p) => p[0] === page) || PAGES[0])[2]))),
     nav, body);
-  const render = { '': overview, signins, stations, families, sheet, print: () => printPage({ me, rerender }), team, activity, season: () => seasonPage({ me, rerender }) }[page];
+  const render = { '': overview, signins, stations, families, sheet, print: () => printPage({ me, rerender }), team, activity, season: () => seasonPage({ me, rerender }), draft: () => draftPage({ me, rerender }) }[page];
   body.replaceChildren(...[await render()].flat(Infinity).filter((x) => x instanceof Node));
   // On phones the tab row scrolls sideways: keep the open tab in sight.
   const cur = nav.querySelector('[aria-current]');
@@ -738,7 +740,7 @@ const ACT_KINDS = [
   ['moves', '🃏 Moves and trades', /^(move|admin_move|lock_override|undo|trade_|open_trade|close_trade)/],
   ['event', '👋 Event day', /^(check_in|short_report|short_resolved|no_show)/],
   ['checkoff', '✅ Check-offs', /^ack_/],
-  ['setup', '🎪 Stations, families, templates', /^(station_|family_|template_|publish)/],
+  ['setup', '🎪 Stations, families, templates, draft', /^(station_|family_|template_|publish)/],
   ['sheets', '📊 Spreadsheets', /^(export|import)/],
   ['team', '🗝️ Team roles and new year', /^(role_change|archive|season_)/],
   ['committee', '📋 Committee', /^c(job|role|view)_/],
@@ -773,7 +775,7 @@ async function activity() {
       case 'ack_reset': return `cleared ${d.name}’s check-off: their family’s shifts changed, so they need to look again`;
       case 'template_save': return `saved the template “${d.name}”`;
       case 'template_apply': return `used the template “${d.name}”`;
-      case 'publish': return 'published the draft';
+      case 'publish': return d.rerun ? `re-ran the draft with seed ${d.seed}: ${d.assigned} cards placed, ${d.changed} families got new shifts` : 'published the draft';
       case 'undo': return `undid: ${d.what}`;
       default: return committeeSay(a) || a.action.replace(/_/g, ' ');
     }

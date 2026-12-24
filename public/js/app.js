@@ -45,8 +45,8 @@ function renderDemoBar() {
   $('#demo-bar').replaceChildren(
     h('span', { class: 'tag' }, 'DEMO'),
     h('span', {}, 'Practice only. ',
-      h('a', { href: isAdmin() ? '../help/coordinator.html' : '../help/parents.html', target: '_blank', rel: 'noopener' },
-        isAdmin() ? 'Coordinator guide' : 'Parent guide')),
+      h('a', { href: me?.role === 'owner' ? '../help/root.html' : isAdmin() ? '../help/coordinator.html' : '../help/parents.html', target: '_blank', rel: 'noopener' },
+        me?.role === 'owner' ? 'Root guide' : isAdmin() ? 'Coordinator guide' : 'Parent guide')),
     h('label', {}, 'View as',
       h('select', { 'aria-label': 'View as', onchange: (e) => { stopPlacing(); if (!api.demo.viewAs(Number(e.target.value))) toast('This account is temporarily locked. Try again later.', { bad: true }); refresh(); } },
         ['Team', 'Parents'].map((g) => h('optgroup', { label: g === 'Team' ? 'Coordinators' : 'Parents (each signs in on their own)' },
