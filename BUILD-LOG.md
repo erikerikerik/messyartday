@@ -134,7 +134,7 @@ Order matters. Each line is one shippable chunk.
     - Audit at 360 px: no page is wider than the screen.
     - Not checked: long-press drag on a real iPad.
   - Tests: new `draft.cjs` and `phone.cjs`. Tests that use View as/Clock call the new `openDemoBar()` helper in `signed-in.cjs`. `theme.cjs` audits Draft and its preview in Calm. All 15 browser tests and `npm test` pass; `frontdoor.cjs` is still stale (Strata).
-  - Deploy note: guide images are served from GitHub raw at a pinned commit (deploy-only rewrite), now pinned to the commit with the new images.
+  - Deploy note: guide images are served from GitHub raw at a pinned commit (deploy-only rewrite), now pinned to 8f77290, the commit with the new images. Deployed 2026-12-23; `draft`, `phone` and `season` pass live, and all three guides load every picture live.
 - 2026-12-23 13:28 PT · Claude cloud: **T1.16 End-of-year housekeeping** (Erik: "Build T1.16 next"). Admin → **🌱 New year**, root only. The admin and co-admins don't get the tab, and the server refuses them.
   - **1 · Download this year's complete archive.** One .xlsx (`…-ARCHIVE-<serial>.xlsx`): the usual workbook tabs (Read me, Families, Stations, Board, Sign-ins, Committee) plus the whole **Activity** log. It has the privacy line "Keep this file somewhere private, like ECPC's shared drive." Logged as `archive`.
   - **2 · "I opened the archive and can read it."** The checkbox waits for a download, and both resets stay locked until it's ticked. The gate counts only a download in this page load: a reload locks it again. The server also needs the serial of the latest archive.
