@@ -48,7 +48,7 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- (nothing)
+- 2026-12-23 20:10 PT · Claude cloud: Erik said "do all the things": Root user manual, refreshed parent and coordinator guides, T1.10 draft re-run, T1.8/T1.11 phone polish. T1.9 parked.
 
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
@@ -70,7 +70,7 @@ Order matters. Each line is one shippable chunk.
 - [x] T1.6 Drop outcomes: move + undo toast, locked modal, trade prompt (`06` §4)
 - [x] T1.7 My shifts + trade inbox: accept, move mine instead, decline, cancel (`06` §2, §5)
 - [ ] T1.8 "View as" switcher, demo clock presets, Reset demo, demo banner (`12`)
-- [ ] T1.9 Timeline scrubber: snapshot, staffed-of-needed, Now marker, Follow now (`06` §6)
+- [ ] ~~T1.9 Timeline scrubber: snapshot, staffed-of-needed, Now marker, Follow now (`06` §6)~~ Parked 2026-12-23 20:10 PT (Erik agreed): Right now (T1.18) covers event day, and the scrubber only helps with planning. See Parked.
 - [ ] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list). Import preview + activity log done 2026-12-18; draft re-run still to do
 - [ ] T1.11 Mobile/iPad pass: 360 px, 44 px targets, no drag-on-scroll (`06` mobile)
 - [x] T1.13 Owner role: `admin@ecpckids.com` above admin; assigns/revokes the MAD admin; recovery path (demo simulates it in "View as")
@@ -202,6 +202,7 @@ Order matters. Each line is one shippable chunk.
 - 2026-12-18 09:00 PT · Claude (cloud): read the full blueprint (00–12); copied it into `docs/blueprint/`; created this log.
 
 ## Parked (not in scope unless Erik promotes it)
+- 2026-12-23 20:10 PT · T1.9 timeline scrubber (`06` §6): snapshot, staffed-of-needed, Now marker, Follow now. Parked because Right now does the event-day job.
 - 2026-12-18 23:36 PT · From Erik's Dec 18 uploads, not built yet: (1) the 2026 site map image could become a "map view" of stations (where each station sits: inside the school vs. Ashbury Ave); (2) the overview deck lists a Monday Apr 19, 10 am–1 pm cleanup shift and Fri 5–9 pm setup; check the seed's shifts match; (3) prep/setup-cleanup, donate list, budget, sponsor letter and volunteer-food sheets could feed station checklists and a donations board. The task list's "Status" says "In Progress" on nearly every row, even April and May ones, so the board shows many late jobs at Mar 15; the coordinators may want to reset those to "Not started".
 - 2026-12-18 09:25 PT · Plan B backend: Google Apps Script web app with a Google Sheet as the database, as a third adapter (`api.gas.js`). Only if DreamHost falls through. Same UI.
 - 2026-12-18 09:25 PT · Single-iPad mode: the mock adapter on one iPad, added to the Home Screen, with Export/Import backup buttons. Works with zero backend.
