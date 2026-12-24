@@ -35,6 +35,7 @@ const CLOCK_PRESETS = [
   { iso: '2027-04-18T15:20:00-07:00', label: 'Apr 18, 3:20 pm · next soon' },
 ];
 const isAdmin = () => !!me?.canAdmin;
+let demoOpen = false; // the phone demo bar starts folded
 const dayOfShift = (sh) => (sh.type === 'extra' ? 'extras' : dayKey(sh.start));
 
 // ================================================================ shell
@@ -42,9 +43,13 @@ function renderDemoBar() {
   if (!api.demo) return;
   const viewers = api.demo.viewers();
   const clockNow = api.demo.clock();
-  $('#demo-bar').replaceChildren(
-    h('span', { class: 'tag' }, 'DEMO'),
-    h('span', {}, 'Practice only. ',
+  // On phones the controls fold behind one "Demo ▾" button so the page itself gets the screen (T1.8/T1.11).
+  const bar = $('#demo-bar');
+  bar.classList.toggle('open', demoOpen);
+  const who = viewers.find((v) => v.id === me.user.id)?.label || '';
+  const when = CLOCK_PRESETS.find((p) => p.iso === clockNow)?.label || '';
+  const more = h('div', { class: 'demo-more', id: 'demo-more' },
+    h('span', { class: 'demo-guide' }, 'Practice only. ',
       h('a', { href: me?.role === 'owner' ? '../help/root.html' : isAdmin() ? '../help/coordinator.html' : '../help/parents.html', target: '_blank', rel: 'noopener' },
         me?.role === 'owner' ? 'Root guide' : isAdmin() ? 'Coordinator guide' : 'Parent guide')),
     h('label', {}, 'View as',
@@ -62,6 +67,12 @@ function renderDemoBar() {
       },
     }, '↺ Reset demo'),
   );
+  bar.replaceChildren(
+    h('span', { class: 'tag' }, 'DEMO'),
+    h('span', { class: 'demo-now' }, who.replace(/ · .*$/, ''), when ? h('small', {}, ` · ${when.split(' · ')[0]}`) : null),
+    h('button', { class: 'demo-toggle', type: 'button', 'aria-expanded': String(demoOpen), 'aria-controls': 'demo-more',
+      onclick: () => { demoOpen = !demoOpen; renderDemoBar(); } }, demoOpen ? 'Close ▴' : 'Demo ▾'),
+    more);
 }
 
 async function renderHeader(route) {
@@ -85,10 +96,13 @@ async function renderHeader(route) {
       '🔔', unread ? h('span', { class: 'count' }, unread) : null),
     h('div', { class: 'who' },
       h('span', { class: 'avatar', 'aria-hidden': 'true' }, me.family ? me.family.icon : me.role === 'owner' ? '🗝️' : '🧭'),
-      h('span', {}, me.family ? me.family.displayName : me.user.name, isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null),
+      h('span', { class: 'who-name' }, h('span', { class: 'who-text' }, me.family ? me.family.displayName : me.user.name), isAdmin() ? h('small', { class: 'role-tag' }, me.role === 'owner' ? 'ROOT' : me.role === 'coadmin' ? 'CO-ADMIN' : 'ADMIN') : null),
       h('button', { class: 'signout', type: 'button', title: 'Sign out of this device', onclick: () => { stopPlacing(); signOut(); location.href = '../'; } }, '🚪 Sign out'),
       themePicker()),
   ].filter(Boolean));
+  // Phones scroll the menu sideways: keep the open page's link in sight.
+  const cur = $('#header .nav [aria-current]');
+  if (cur) cur.parentElement.scrollLeft = cur.offsetLeft - 10;
 }
 
 // ================================================================ strip card

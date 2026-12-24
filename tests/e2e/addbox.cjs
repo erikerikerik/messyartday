@@ -1,10 +1,11 @@
 // "+" add boxes: Stations (one per area), Families, Team (root), and the Committee board (job groups and role grids).
 // node tests/e2e/addbox.cjs  (against `python3 -m http.server 8765` in public/, or BASE=...)
-const { chromium } = require('./signed-in.cjs');
+const { chromium, openDemoBar } = require('./signed-in.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 const viewAs = async (p, re) => {
+  await openDemoBar(p);
   const sel = p.locator('#demo-bar select').first();
   const label = (await sel.locator('option').allTextContents()).find((o) => re.test(o));
   if (!label) throw new Error(`no viewer ${re}`);

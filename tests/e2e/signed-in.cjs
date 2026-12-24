@@ -14,3 +14,9 @@ module.exports.chromium = {
     return b;
   },
 };
+
+// On phone widths the demo controls fold behind "Demo ▾". Open them before using View as or Clock.
+module.exports.openDemoBar = async (p) => {
+  const t = p.locator('#demo-bar .demo-toggle');
+  if (await t.isVisible() && (await t.getAttribute('aria-expanded')) !== 'true') { await t.click(); await p.waitForTimeout(150); }
+};

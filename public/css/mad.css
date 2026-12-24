@@ -40,6 +40,20 @@ button { cursor: pointer; }
 .demo-bar label { display: inline-flex; align-items: center; gap: 6px; }
 .demo-bar select, .demo-bar button { background: var(--white); color: var(--ink); border: 0; border-radius: 99px; padding: 4px 10px; font-weight: 800; font-size: 13px; max-width: 60vw; }
 .demo-bar button { background: var(--yellow); }
+.demo-more { display: contents; }
+.demo-now, .demo-bar .demo-toggle { display: none; }
+@media (max-width: 600px) {
+  .demo-bar { justify-content: flex-start; flex-wrap: nowrap; padding: 6px 12px; gap: 8px; }
+  .demo-now { display: block; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .demo-now small { font-weight: 700; opacity: .85; font-size: 12px; }
+  .demo-bar .demo-toggle { display: inline-block; flex: none; min-height: 32px; }
+  .demo-bar.open { flex-wrap: wrap; }
+  .demo-bar:not(.open) .demo-more { display: none; }
+  .demo-bar.open .demo-more { display: grid; gap: 10px; flex-basis: 100%; padding: 6px 0 4px; }
+  .demo-bar.open .demo-more label { justify-content: space-between; }
+  .demo-bar.open .demo-more select { max-width: 70vw; min-height: 36px; }
+  .demo-bar.open .demo-more > button { justify-self: start; min-height: 36px; }
+}
 
 .header { position: sticky; top: 0; z-index: 20; background: var(--x-fff9ebf7); border-bottom: 2px solid var(--edge); }
 .header .row { display: flex; align-items: center; gap: 18px; padding: 10px 18px; max-width: 1600px; margin: auto; }
@@ -183,6 +197,21 @@ main { max-width: 1600px; margin: auto; padding: 18px; }
   .who { max-width: 100%; }
   .nav { order: 3; flex-basis: 100%; }
   :root { --col: 168px; }
+}
+/* Phones: one short header row (logo, bell, avatar, sign out, look), then the menu as one sideways-scrolling row. */
+@media (max-width: 600px) {
+  .header .row { flex-wrap: wrap; gap: 4px 6px; padding: 6px 10px 4px; }
+  .wordmark { font-size: 15px; }
+  .wordmark .mark { font-size: 22px; }
+  .wordmark small { font-size: 9px; }
+  .who { gap: 4px; margin-left: auto; }
+  .who .who-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .who .avatar { font-size: 24px; }
+  .who .signout { font-size: 12px; padding: 4px 8px; min-height: 36px; }
+  .bell { min-width: 40px; min-height: 40px; font-size: 20px; }
+  .nav { flex-wrap: nowrap; overflow-x: auto; gap: 4px; margin: 0 -10px; padding: 0 10px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { flex: none; padding: 6px 12px; min-height: 44px; }
 }
 /* Needs attention: a short wiggle every few seconds, until the parent points at or taps the box. */
 .needs { animation: wiggle 3.2s ease-in-out infinite; }
@@ -673,3 +702,13 @@ body.dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; 
 .df-num { font-weight: 800; font-variant-numeric: tabular-nums; }
 .draft-note { font-weight: 700; }
 @media (max-width: 560px) { .draft-fill li { grid-template-columns: 1fr auto; } .draft-fill .meter-bar { grid-column: 1 / -1; grid-row: 2; } }
+
+/* ---------- Touch screens (T1.11): fat-finger targets. Phones and the iPad get 44 px buttons;
+   the tiny contact icons on board cards get a bigger invisible hit area so the cards don't grow. */
+@media (pointer: coarse) {
+  .btn.small, .who .signout, button.chip { min-height: 44px; }
+  .tell-actions .ic { min-width: 44px; min-height: 44px; }
+  .strip .contact a.ic { position: relative; }
+  .strip .contact a.ic::after { content: ""; position: absolute; inset: -10px -8px; }
+  .strip .req-link { display: inline-block; padding: 10px 0; margin: -10px 0; }
+}

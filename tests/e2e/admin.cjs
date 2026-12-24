@@ -1,6 +1,6 @@
 // Admin side, end to end, against `python3 -m http.server 8765` in public/.
 // node tests/e2e/admin.cjs
-const { chromium } = require('./signed-in.cjs');
+const { chromium, openDemoBar } = require('./signed-in.cjs');
 const path = require('path');
 const fs = require('fs');
 const out = (f) => path.join(__dirname, 'out', f);
@@ -16,6 +16,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
   p.on('console', (m) => { if (m.type() === 'error' && !/Content Security Policy|cloudflareinsights/.test(m.text())) errs.push(m.text()); });
   const toast = async () => (await p.locator('.toast').last().textContent().catch(() => '')).replace(/\s+/g, ' ').trim();
   const viewAs = async (re) => {
+    await openDemoBar(p);
     const sel = p.locator('#demo-bar select').first();
     const opts = await sel.locator('option').allTextContents();
     const label = opts.find((o) => re.test(o));
@@ -160,7 +161,7 @@ const BASE = process.env.BASE || 'http://localhost:8765';
 
   // --- lock override, with the tell-the-family reminder
   await viewAs(/Coordinator · admin/);
-  await p.locator('#demo-bar select').nth(1).selectOption('2027-04-15T21:00:00-07:00'); await p.waitForTimeout(400); // Apr 15, 9 pm: weekend locked
+  await openDemoBar(p); await p.locator('#demo-bar select').nth(1).selectOption('2027-04-15T21:00:00-07:00'); await p.waitForTimeout(400); // Apr 15, 9 pm: weekend locked
   await p.goto(`${BASE}/board/#/board/2027-04-18`); await p.waitForTimeout(700);
   const locked = p.locator('.strip.closed.pickable').first();
   log('locked cards pickable by admin:', await p.locator('.strip.closed.pickable').count());

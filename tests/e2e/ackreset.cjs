@@ -1,6 +1,6 @@
 // A family's cards change spot -> every parent's "I've seen our shifts" check-off is cleared.
 // node tests/e2e/ackreset.cjs   (BASE defaults to the local server)
-const { chromium } = require('./signed-in.cjs');
+const { chromium, openDemoBar } = require('./signed-in.cjs');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
 
@@ -56,7 +56,7 @@ const fail = (m) => { console.error('FAIL', m); process.exitCode = 1; };
   if (!again.ackAt || again.resetAt) fail('checking off again did not clear the reset');
 
   // Coordinator sees it in the activity log.
-  await p.locator('#demo-bar select').first().selectOption({ label: (await p.locator('#demo-bar select option').allTextContents()).find((o) => /Coordinator · admin/.test(o)) });
+  await openDemoBar(p); await p.locator('#demo-bar select').first().selectOption({ label: (await p.locator('#demo-bar select option').allTextContents()).find((o) => /Coordinator · admin/.test(o)) });
   await p.goto(`${BASE}/board/#/admin/activity`); await p.waitForTimeout(500);
   const act = await p.locator('body').textContent();
   console.log('activity has reset line:', /cleared .*check-off/.test(act));

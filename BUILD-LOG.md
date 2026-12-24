@@ -48,15 +48,14 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
 ## In progress
-- 2026-12-23 20:10 PT · Claude cloud: Erik said "do all the things": Root user manual, refreshed parent and coordinator guides, T1.10 draft re-run, T1.8/T1.11 phone polish. T1.9 parked.
+- (nothing)
 
 ## Next (pick up here)
 0. **Check the live demo** at https://mad.silicalayer.ai on a phone and the iPad, then go on with item 1. To redeploy after changes: `DEPLOY.md` (Wrangler on Strata), or the Cloudflare connector as in the Done entry of 2026-12-18 16:59.
    - 2026-12-18 13:15 PT · Erik chose to sign in the Cloudflare connector (claude.ai/customize/connectors). Connectors load when a session starts, so **a new cloud session** does the deploy: read `DEPLOY.md` for scope, create only Worker `mad-demo` (static assets from `public/`) and custom domain `mad.silicalayer.ai`. Strata steps stay as the fallback.
 0c. FYI: the silicalayer.ai zone injects Cloudflare's bot-challenge script and the Web Analytics beacon into HTML. Our CSP blocks both (two console errors), and the app is unaffected. These are zone-wide settings, so we leave them alone (scope rule).
-1. **T1.8 + T1.11 phone/iPad polish:** the demo bar and header take half a phone screen; collapse the demo bar into one "Demo ▾" button and shrink the header on narrow screens. Try the long-press drag on a real iPad.
-2. T1.15–T1.20 done (T1.16 2026-12-23 13:28 PT). Next: Claude writes a Root user manual (`public/help/root.html`; Erik asked 2026-12-23). After that: T1.9 timeline, or the T1.8/T1.11 phone polish.
-2b. T1.9 timeline scrubber (`06` §6) moves after them. It's for planning; on the day, T1.18 does the job.
+1. **Erik: try it on a real phone and the iPad** (2026-12-23 20:30 PT). The phone pass is done in emulation (T1.8/T1.11); long-press drag on a real iPad is still untested.
+2. Target 1 is feature-complete apart from T1.14 (Strata: fix the stale `frontdoor.cjs`). Next big step: Target 2, the real app, once Erik knows the DreamHost plan type. Before that: Aiya shows the demo to the director.
 4. Flag for Aiya (unchanged): 31 cleanup slots vs. 36 families owing 2+ in the demo.
 5. Add `GET /api/cards/{id}/targets?day=&trade=` to `05-api.md` (the mock's `dropTargets`), and `adminWarning` → part of `check-drop` for the admin.
 
@@ -69,10 +68,10 @@ Order matters. Each line is one shippable chunk.
 - [x] T1.5 Board day view, All day mode, area/station columns, tap-to-move (`06` §3)
 - [x] T1.6 Drop outcomes: move + undo toast, locked modal, trade prompt (`06` §4)
 - [x] T1.7 My shifts + trade inbox: accept, move mine instead, decline, cancel (`06` §2, §5)
-- [ ] T1.8 "View as" switcher, demo clock presets, Reset demo, demo banner (`12`)
+- [x] T1.8 "View as" switcher, demo clock presets, Reset demo, demo banner (`12`)
 - [ ] ~~T1.9 Timeline scrubber: snapshot, staffed-of-needed, Now marker, Follow now (`06` §6)~~ Parked 2026-12-23 20:10 PT (Erik agreed): Right now (T1.18) covers event day, and the scrubber only helps with planning. See Parked.
-- [ ] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list). Import preview + activity log done 2026-12-18; draft re-run still to do
-- [ ] T1.11 Mobile/iPad pass: 360 px, 44 px targets, no drag-on-scroll (`06` mobile)
+- [x] T1.10 Admin: draft re-run with seed, import preview (CSV/XLSX), activity log (`12` flow list). Import preview + activity log done 2026-12-18; draft re-run still to do
+- [x] T1.11 Mobile/iPad pass: 360 px, 44 px targets, no drag-on-scroll (`06` mobile)
 - [x] T1.13 Owner role: `admin@ecpckids.com` above admin; assigns/revokes the MAD admin; recovery path (demo simulates it in "View as")
 - [ ] T1.14 PIN sign-in screen (mocked in the demo), emailed-PIN wording
 - [x] T1.15 Printables: per-station and per-shift sign-in sheets with Signature + Time-in columns (`07`)
@@ -119,6 +118,23 @@ Order matters. Each line is one shippable chunk.
 - [ ] Export one family's data, and remove one family completely (privacy requests and handovers). From Grok's list, Erik said yes 2026-12-23 12:20 PT.
 
 ## Done
+- 2026-12-23 20:30 PT · Claude cloud: **Root guide, refreshed guides, T1.10 draft re-run, T1.8/T1.11 phone pass** (Erik: "do all the things"). T1.9 parked.
+  - **Root guide** `public/help/root.html`: what only root can do, the email to admin@ and president@ (and why president@), picking coordinators with the reason prompt, Activity filters, New year step by step with the kept/cleared lists and date rules, Full Wipe, a handover checklist, and FAQ (locked-out admin, an unexpected root email, undoing Start fresh, a different Sunday). It's linked from the event page footer, the other guides, and the demo bar when viewing as root. 13 new screenshots are in `help/img/r-*.jpg`, `c-print`, `c-rightnow`, `c-activity-filter`, and `p-today*`.
+  - **Parent guide:** a new "On the day" section (NOW/NEXT card, I'm here, We're short, still sign the paper, how to try it with the demo clock), "Demo ▾" on phones, and two FAQ answers.
+  - **Coordinator guide:** new sections for Automatic placement (Draft), Sign-in sheets (Print) and On the day: Right now. The Activity filters and 📧 root lines are under Team and Activity. The who-can-do-what table has Draft and New year rows. The season steps now use Draft, Print, Right now and New year. "Still being built" now lists only the emails.
+  - **T1.10 Draft** (Admin → 🎲 Draft, admin and root only, co-admins refused):
+    - **Try a seed** (random or typed) previews without changing anything: cards placed, % on a preferred shift, families who'd get new shifts, families short, and fill per shift.
+    - **Publish** confirms first, then replaces placements. Cards on coordinator-only stations stay. Pending trades close. Changed families get a bell note and lose their check-off (existing ack reset). Activity gets "re-ran the draft with seed N". The toast offers ↩ Undo.
+    - It warns how many family moves and trade requests would be replaced. Once shifts lock, preview still works but publish is refused.
+    - The same seed on the same data reproduces the board; the test proves the live seed 20270418 gives 0 changes.
+    - Not built: dragging ghost cards in the preview (`02` mentions it). The admin moves cards on the board after publishing.
+  - **T1.8/T1.11 phone pass:**
+    - Under 600 px the demo bar folds to one line ("DEMO · Sam, Otter family · Apr 18, 10:45 am" + **Demo ▾**). The header is one short row (logo, bell, avatar, sign out, look) plus the menu as one sideways-scrolling row, with the open page's link scrolled into view. The demo bar and header went from about 350 px to 152 px on a 390 px phone.
+    - Touch screens (`pointer: coarse`) get 44 px small buttons, sign out and status chips, and bigger invisible hit areas on the tiny 📞/✉️ icons on board cards, so the cards don't grow.
+    - Audit at 360 px: no page is wider than the screen.
+    - Not checked: long-press drag on a real iPad.
+  - Tests: new `draft.cjs` and `phone.cjs`. Tests that use View as/Clock call the new `openDemoBar()` helper in `signed-in.cjs`. `theme.cjs` audits Draft and its preview in Calm. All 15 browser tests and `npm test` pass; `frontdoor.cjs` is still stale (Strata).
+  - Deploy note: guide images are served from GitHub raw at a pinned commit (deploy-only rewrite), now pinned to the commit with the new images.
 - 2026-12-23 13:28 PT · Claude cloud: **T1.16 End-of-year housekeeping** (Erik: "Build T1.16 next"). Admin → **🌱 New year**, root only. The admin and co-admins don't get the tab, and the server refuses them.
   - **1 · Download this year's complete archive.** One .xlsx (`…-ARCHIVE-<serial>.xlsx`): the usual workbook tabs (Read me, Families, Stations, Board, Sign-ins, Committee) plus the whole **Activity** log. It has the privacy line "Keep this file somewhere private, like ECPC's shared drive." Logged as `archive`.
   - **2 · "I opened the archive and can read it."** The checkbox waits for a download, and both resets stay locked until it's ticked. The gate counts only a download in this page load: a reload locks it again. The server also needs the serial of the latest archive.

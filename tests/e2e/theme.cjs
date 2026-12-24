@@ -1,7 +1,7 @@
 // Playful is the first-visit default, including with reduced motion.
 // Check saved choices and the Calm palette, motion and contrast.
 // node tests/e2e/theme.cjs  (against `python3 -m http.server 8765` in public/, or BASE=...)
-const { chromium } = require('./signed-in.cjs');
+const { chromium, openDemoBar } = require('./signed-in.cjs');
 const path = require('path');
 const BASE = process.env.BASE || 'http://localhost:8765';
 const OUT = path.join(__dirname, 'out');
@@ -60,6 +60,7 @@ function audit() {
 }
 
 const viewAs = async (p, re) => {
+  await openDemoBar(p);
   const sel = p.locator('#demo-bar select').first();
   const label = (await sel.locator('option').allTextContents()).find((o) => re.test(o));
   if (!label) throw new Error(`no viewer ${re}`);

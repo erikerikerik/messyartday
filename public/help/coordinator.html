@@ -40,8 +40,11 @@
     <li><a href="#stations"><span class="i">🎪</span>Stations</a></li>
     <li><a href="#families"><span class="i">👪</span>Families</a></li>
     <li><a href="#board"><span class="i">🗂️</span>Moving cards</a></li>
+    <li><a href="#draft"><span class="i">🎲</span>Automatic placement</a></li>
     <li><a href="#sheet"><span class="i">📊</span>Spreadsheet</a></li>
     <li><a href="#recovery"><span class="i">↩</span>Undo an upload</a></li>
+    <li><a href="#print"><span class="i">🖨️</span>Sign-in sheets</a></li>
+    <li><a href="#rightnow"><span class="i">⏱</span>On the day: Right now</a></li>
     <li><a href="#team"><span class="i">🤝</span>Team and Activity</a></li>
     <li><a href="#committee"><span class="i">📋</span>Committee board</a></li>
     <li><a href="#lockout"><span class="i">🔒</span>Locked out?</a></li>
@@ -65,11 +68,13 @@
         <tr><td>Add jobs, roles, dates, owners</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td><td class="c">✅</td><td class="c">✅</td></tr>
         <tr><td>Delete jobs and roles, invite viewers</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td><td class="c">✅</td></tr>
         <tr><td>Apply or undo uploads, delete stations or families</td><td>–</td><td>–</td><td>–</td><td>–</td><td>✅</td><td>✅</td></tr>
+        <tr><td>Re-run the automatic placement</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td><td class="c">✅</td></tr>
         <tr><td>Choose the admin and co-admins</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td></tr>
+        <tr><td>Reset the board for a new year</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">–</td><td class="c">✅</td></tr>
       </tbody>
     </table>
     </div>
-    <div class="tip"><b>🗝️</b><div><b>admin@ecpckids.com is the root account.</b> It sits above everyone, including the person who built the site. If you're locked out, or MAD gets a new coordinator next year, ECPC uses that account to hand over the keys.</div></div>
+    <div class="tip"><b>🗝️</b><div><b>admin@ecpckids.com is the root account.</b> It sits above everyone, including the person who built the site. If you're locked out, or MAD gets a new coordinator next year, ECPC uses that account to hand over the keys. See the <a href="root.html">root guide</a>.</div></div>
   </section>
 
   <!-- season -->
@@ -80,15 +85,16 @@
         <li><b>Plan with the committee</b> (fall onward). Keep every planning job on the <a href="#committee">📋 Committee board</a>, with an owner and a must-be-done-by date.</li>
         <li><b>Set up the stations</b> and their time slots on <a href="#stations">🎪 Stations</a>. Start from last year's template.</li>
         <li><b>Load the families</b> on <a href="#families">👪 Families</a>, or upload ECPC's family list on <a href="#sheet">📊 Spreadsheet</a>. Each family has a number of shifts it owes.</li>
-        <li><b>Fill the board.</b> Cards are placed into spots. The empty ones show as open spots on the Overview.</li>
+        <li><b>Fill the board</b> with <a href="#draft">🎲 Draft</a>: it places every family's cards from their preference forms. Preview a few seeds, then publish one. Empty spots show on the Overview.</li>
         <li><b>Practice as a parent.</b> Switch with View as, check off the shifts, then switch back to review Sign-ins.</li>
         <li><b>Watch the check-offs</b> on <a href="#signins">👀 Sign-ins</a> and nudge the stragglers. Families fix their own conflicts with moves and swaps.</li>
         <li><b>3 days before each shift, it locks.</b> From then on only you and the co-admins can move cards.</li>
-        <li><b>Event weekend.</b> Print the sign-in sheets for each station. Parents sign when they arrive.</li>
-        <li><b>Afterwards</b>, save the stations as a template for next year.</li>
+        <li><b>The night before,</b> print the <a href="#print">🖨️ sign-in sheets</a> for each station. Parents sign when they arrive.</li>
+        <li><b>On the day,</b> keep <a href="#rightnow">⏱ Right now</a> open on your phone or the iPad. It only shows what needs you.</li>
+        <li><b>Afterwards</b>, save the stations as a template. When the board is ready, ECPC's root account resets the year on <b>🌱 New year</b> and picks next year's admin (<a href="root.html#newyear">root guide</a>).</li>
       </ol>
     </div>
-    <div class="soon"><b>🛠️</b><div><b>Still being built:</b> the PIN invite emails, the automatic first placement of cards, the per-station printed sign-in sheets, and the end-of-season archive. For now, print the Board tab from the workbook.</div></div>
+    <div class="soon"><b>🛠️</b><div><b>Still being built:</b> the PIN invite emails and every other email (the demo sends none). They arrive with the real site at mad.ecpckids.com.</div></div>
   </section>
 
   <!-- weekly -->
@@ -175,6 +181,22 @@
     </div>
   </section>
 
+  <!-- draft -->
+  <section class="step" id="draft">
+    <div class="step-head"><span class="num">🎲</span><h2>Automatic placement</h2></div>
+    <div class="panel">
+      <p><b>Admin → 🎲 Draft</b> places every family's cards fairly from their preference forms. Everyone gets a turn in a shuffled order, preferred shifts come first, and families who owe 2 or more get one cleanup shift. Families who skipped the form go last.</p>
+      <ol class="how">
+        <li>Tap <b>🎲 Try a new seed</b>. Nothing changes yet: you see a preview with cards placed, the share on a preferred shift, how many families get new shifts, anyone who is short, and how full each shift is.</li>
+        <li>Not happy? <b>🎲 Try another</b>, or type a seed number you used before.</li>
+        <li>Tap <b>✓ Publish this board</b> and confirm. Families whose shifts changed are told and need to check them off again. <b>↩ Undo</b> on the message puts the old board back.</li>
+      </ol>
+      <p>The <b>seed</b> is the shuffle: the same seed on the same families always gives the same board, so you can always say how a board was made. Cards on coordinator-only stations (like Tie-Dye) stay where you put them.</p>
+    </div>
+    <div class="warn"><b>⚠️</b><div><b>Publishing replaces families' own moves and swaps</b> made since the last publish, and closes waiting trade requests. The page warns you how many first. Once shifts start locking (3 days out), you can preview but not publish: move cards by hand instead.</div></div>
+    <p>Only the admin and root see this tab.</p>
+  </section>
+
   <!-- sheet -->
   <section class="step" id="sheet">
     <div class="step-head"><span class="num">📊</span><h2>Spreadsheet: download, edit, upload</h2></div>
@@ -203,6 +225,39 @@
     <p class="gap-top">If undo is unavailable, download the current workbook and compare it with your earlier copy. Correct only the affected rows and review the preview again. <b>Reset demo</b> and clearing site data both erase local backups.</p>
   </section>
 
+  <!-- print -->
+  <section class="step" id="print">
+    <div class="step-head"><span class="num">🖨️</span><h2>Sign-in sheets</h2></div>
+    <figure><img src="img/c-print.jpg" alt="Print page: day chips, Station sheets or Shift roster, a Print 28 sheets button, and a preview sheet for the Check-in Table Lead with Time, Family, Phone, Child, Signature and Time in columns" loading="lazy"></figure>
+    <div class="panel gap-top">
+      <ol class="how">
+        <li>Open <b>Admin → 🖨️ Print</b> and pick the day.</li>
+        <li>Choose <b>🎪 Station sheets</b> (one page per station, for its table) or <b>🗂️ Shift roster</b> (one per shift, every station in order, with “14 of 19 spots filled”).</li>
+        <li>Tap <b>🖨️ Print</b>. Only the sheets print, one per page.</li>
+      </ol>
+      <p>Each row has the time or station, the family and parents' first names, phone numbers, the child and class, and wide <b>Signature</b> and <b>Time in</b> columns. <b>Open spots</b> print as “Open spot · write your name and phone”, so a walk-up helper can sign in.</p>
+      <p><b>Print the night before.</b> The bottom of each sheet says when it was printed; anything moved after that is on the board and on Right now, not on paper.</p>
+    </div>
+  </section>
+
+  <!-- right now -->
+  <section class="step" id="rightnow">
+    <div class="step-head"><span class="num">⏱</span><h2>On the day: Right now</h2></div>
+    <div class="duo phone">
+      <figure class="phone"><img src="img/c-rightnow.jpg" alt="Right now on a phone: 2 shifts on now, 20 of 22 people checked in, then a pink card for Car Drawing: 0 of 1 here, started 45 min ago, the Llama family hasn't checked in, with Call, They're here, No-show and Who's free buttons" width="390" height="844" loading="lazy"><figcaption>Tap <b>⏱ Right now</b> at the top.</figcaption></figure>
+      <div>
+        <p>Made for the coordinator walking the grounds. It shows <b>only what needs you</b>, worst first. When everything is fine it's one big green <b>All stations covered</b> and the time of the next change.</p>
+        <ul class="ticks">
+          <li><b>Pink: someone hasn't checked in</b> 10 minutes after their shift started. Tap <b>📞</b> to call them, <b>✓ They're here</b> if you can see them (that's also how the iPad checks in parents without a phone), or <b>🚫 No-show</b> to free the spot. The no-show stays on their record.</li>
+          <li><b>Yellow: “We're short”</b> from a station. Tap <b>🙋 Who's free</b> for families on site with no shift right then, then <b>✓ Help sent</b>.</li>
+          <li><b>Open spots</b> on now or starting within the hour, with a link to fill them on the board.</li>
+        </ul>
+        <p>It's only as good as the <b>👋 I'm here</b> taps. If fewer than half the people on shift have checked in, it says so at the top: then trust your eyes and the paper sheets.</p>
+        <div class="tip"><b>📱</b><div><b>The iPad at check-in</b> runs this screen too. Leave it open; it updates every minute.</div></div>
+      </div>
+    </div>
+  </section>
+
   <!-- team -->
   <section class="step" id="team">
     <div class="step-head"><span class="num">🤝</span><h2>Team and Activity</h2></div>
@@ -213,7 +268,10 @@
     <div class="panel">
       <p><b>Team</b> shows who has which role. <b>Co-admins</b> can move cards and edit stations and families. Only <b>admin@ecpckids.com</b> can change who is on the team, so ask ECPC if you need a helper added.</p>
       <p><b>Activity</b> is the record of everything: every move, swap, check-off, station change, upload and download, with who did it and when.</p>
+      <p>Narrow it down with <b>Who</b> (one person) and <b>What kind</b> (moves and trades, event day, check-offs, stations and families, spreadsheets, team roles, committee, or anything root did). The count line says how many match.</p>
+      <p>Lines with <b>📧</b> were made by root. Root has to say why, and each one is emailed to admin@ecpckids.com and president@ecpckids.com.</p>
     </div>
+    <figure class="gap-top"><img src="img/c-activity-filter.jpg" alt="Activity filtered to Moves and trades, with the Who and What kind boxes at the top" loading="lazy"></figure>
   </section>
 
   <!-- committee -->
@@ -288,7 +346,7 @@
   <section class="step" id="faq">
     <div class="step-head"><span class="num">❓</span><h2>Questions</h2></div>
     <details><summary>A parent says they never saw their new shift.</summary><p>Open <b>👀 Sign-ins</b>. If their family's card moved, it shows 🔁 and the date of the change, and their earlier check-off was cleared. <b>📜 Activity</b> shows who moved it.</p></details>
-    <details><summary>Someone can't make it this weekend.</summary><p>Their shift is locked, so they can't change it. Ask them to find a cover, then move the card yourself on the board (or put the cover family's card there).</p></details>
+    <details><summary>Someone can't make it this weekend.</summary><p>Their shift is locked, so they can't change it. Ask them to find a cover, then move the card yourself on the board (or put the cover family's card there). On the day itself, use <b>🚫 No-show</b> and <b>🙋 Who's free</b> on Right now.</p></details>
     <details><summary>A parent lost their PIN.</summary><p>You’ll be able to send it again or reset it from their family. (This arrives with the PIN invite emails, which are still being built.)</p></details>
     <details><summary>Can two of us work on it at once?</summary><p>The demo keeps separate copies in different browsers. Use View as in the same browser to practice a handoff.</p></details>
     <details><summary>Next year's coordinator takes over.</summary><p>ECPC's root account makes them the admin. They start from this year's station template, so nothing has to be rebuilt.</p></details>
