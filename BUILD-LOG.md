@@ -43,7 +43,10 @@ The spec lives in `docs/blueprint/` (00 to 12). Section numbers below refer to t
 - ~~2026-12-19 10:51 PT · Playful/Calm switch questions~~ Built 2026-12-19 11:50 PT with the recommended answers (Playful/Calm labels, device-based default, icons kept, no coordinator-wide default). Erik can still change any of them.
 - 2026-12-23 12:19 PT · Erik decided: **printed day-of sheets may show names and phone numbers** (done in past years). Volunteers are often alumni parents, trusted on site but not high-trust online, so **online access for volunteers stays minimal** (`14`: their own shifts only, no family directory). Applies to T1.15.
 - 2026-12-23 12:49 PT · Erik decided: **the event-day iPad runs Right now** (`#/now`, T1.18) for the coordinator, and checks in parents who have no phone ("✓ They're here").
-- **Still open (non-blocking):** DreamHost plan type.
+- 2026-12-28 01:33 PT · Erik decided: **production moves to its own domain, messyartday.com** (it's free to register as of today). Messy Art Day is ECPC's main event and a big deal for El Cerrito, so it gets its own site. **Erik registers and runs it, and hands it to ECPC once it's running, if ECPC wants it.** Until then, ECPC comes off the live site. Replaces "mad.ecpckids.com" everywhere once the details below are settled.
+  - Claude's advice: register it in a **separate Cloudflare account just for MAD**, not Erik's silicalayer account. Then handover means giving ECPC the account login, not a domain transfer. Turn on auto-renew. Keep real families' details off the site until ECPC agrees.
+  - **Still to decide (asked 2026-12-28 01:33 PT):** what "ECPC off everything" covers (names, footer, root email); which back end (Cloudflare Workers + D1 at ~$11/yr, or PHP + MySQL on a cheap host); and who is root before handover.
+- **Still open (non-blocking):** DreamHost plan type (only matters if ECPC hosting is used).
 - ~~Still open (asked 2026-12-18 10:10 PT):** what AM/PM means; demo deadline vs. the Feb 15 preferences date; iPad's role on event day; DreamHost plan type.
 - ~~Still open: demo deadline vs. the Feb 15 preferences date; demo scope split (T1.1–T1.9 first, admin extras after); iPad's exact role on event day; subdomain `mad.` vs `shifts.`; DreamHost plan type; MAD brand assets; who builds what (Strata vs cloud).
 
